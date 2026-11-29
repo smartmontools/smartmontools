@@ -4554,6 +4554,10 @@ const drive_settings builtin_knowndrives[] = {
     "TOSHIBA DT02A(BA[246]|CA2)00",
     "", "", ""
   },
+  { "Toshiba E300", // tested with TOSHIBA HDWA130/MZ6OACF0
+    "TOSHIBA HDWA1[123]0", // missing: 500GB
+    "", "", ""
+  },
   { "Toshiba N300/MN NAS HDD", // tested with TOSHIBA HDWQ140/FJ1M, TOSHIBA HDWN160/FS1M,
       // TOSHIBA HDWN180/GX2M, TOSHIBA HDWG440/0601 (4TB), TOSHIBA HDWG480/0601 (8TB),
       // TOSHIBA HDWG11A/0603 (10TB), TOSHIBA HDWG21C/0601 (12TB), TOSHIBA HDWG21E/0601 (14TB),
