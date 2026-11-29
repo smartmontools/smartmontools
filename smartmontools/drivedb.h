@@ -68,7 +68,7 @@
 /*
 const drive_settings builtin_knowndrives[] = {
  */
-  { "VERSION: 7.5/6293 2026-09-09 11:17:15 +0000 76e88dac82ba",
+  { "VERSION: 7.5/6366 2026-11-29 13:16:31 +0000 24ff7d63e1bc",
     "-", "-",
     "Version information",
     ""
@@ -409,9 +409,9 @@ const drive_settings builtin_knowndrives[] = {
     "-v 248,raw48,Percent_Lifetime_Remain "
     "-v 249,raw48,Spare_Blocks_Remaining " // same as ID 17 (Remaining_Spare_Blocks)
   },
-  { "ATP SATA III aMLC M.2 2242/80 Embedded SSDs",
-    "ATP I-Temp M\\.2 22(42|80)", // tested with ATP I-Temp M.2 2242/R0822A,
-      // ATP I-Temp M.2 2280/R0822A
+  { "ATP SATA III SSDs",
+    "ATP ((AF|FT|FA).*|I-Temp(\\. SATA III)? M\\.2 22(42|80))",
+      // tested with ATP I-Temp M.2 2242/R0822A, ATP I-Temp M.2 2280/R0822A
     "","",
     "-v 1,raw48,Raw_Read_Error_Count "
   //"-v 5,raw16(raw16),Reallocated_Sector_Ct "
@@ -421,7 +421,7 @@ const drive_settings builtin_knowndrives[] = {
     "-v 15,raw48,Device_User_Capacity "
     "-v 16,raw48,Initial_Spare_Blocks "
     "-v 17,raw48,Remaining_Spare_Blocks "
-    "-v 100,raw48,Total_Erease_Count "
+    "-v 100,raw48,Total_Erase_Count "
     "-v 160,raw48,Uncorrectable_Sectors "
     "-v 172,raw48,Block_Erase_Failure "
     "-v 173,raw48,Max_Erase_Count "
@@ -429,14 +429,14 @@ const drive_settings builtin_knowndrives[] = {
     "-v 175,raw48,Average_Erase_Count "
     "-v 181,raw48,Program_Fail_Blocks "
     "-v 187,raw48,Reported_UE_Counts "
-    "-v 194,raw48,Device_Temperature "
+    "-v 194,tempminmax,Device_Temperature "
   //"-v 195,raw48,Hardware_ECC_Recovered "
   //"-v 197,raw48,Current_Pending_Sector "
   //"-v 198,raw48,Offline_Uncorrectable "
     "-v 199,raw48,SATA_CRC_Error_Count "
     "-v 202,raw48,Percent_Lifetime_Used "
     "-v 205,raw48,Thermal_Asperity_Rate "
-    "-v 231,raw48,Controller_Temperature "
+    "-v 231,tempminmax,Controller_Temperature "
     "-v 234,raw48,Nand_Sectors_Read "
     "-v 235,raw48,Device_Sectors_Written "
     "-v 241,raw48,Nand_Sectors_Written "
@@ -661,7 +661,7 @@ const drive_settings builtin_knowndrives[] = {
         // SPCC Solid State Disk/SN08921 (128GB), SPCC Solid State Disk/J00fae20 (512GB)
         // also available with Phison controllers
     "SSDPR-CX400-(128|256|512|01T|02T)-G2|"          // GOODRAM CX400 G2, tested with SSDPR-CX400-128-G2/SN07373
-        // also available with Phison controllers
+        // also available with Phison controllers and Maxio variant 3
     "Verbatim Vi560 SATA III M.2 SSD",               // Verbatim Vi560 SATA III M.2 SSD/H190505 (256GB)
     "03[01]fAA20|J00fae20|H(19[0-9]{4}[DH]?|2212[0-9]{2}a?)|SN(0(73|89|94)|81|1(18|41)|207)[0-9]{2}|V1\\.2\\.7", "",
   //"-v 1,raw48,Raw_Read_Error_Rate "
@@ -713,10 +713,12 @@ const drive_settings builtin_knowndrives[] = {
     "Patriot Burst Elite (120|240|480|960|1920)GB|"  // Patriot Burst Elite 1920GB/H220916a
     "PNY 1TB SATA SSD|"                  // PNY CS900, tested with PNY 1TB SATA SSD/H220916a
         // also available with Phison and Silicon Motion controllers
+    "SSDPR-CX400-(128|256|512|01T|02T)-G2|"          // GOODRAM CX400 G2, tested with SSDPR-CX400-01T-G2/SN19511
+        // also available with Phison controllers and Maxio variant 2
     "Verbatim Vi550 S3|"                 // Verbatim Vi550 S3/H220916a (1TB)
         // also available with Silicon Motion controllers
     "Verbatim Vi560 S3",                 // Verbatim Vi560 S3/H220916a (1TB)
-    "SN1(19|25|31|59)[0-9]{2}|H2209[0-9]{2}a?", "",
+    "SN1(19|25|31|59|95)[0-9]{2}|H2209[0-9]{2}a?", "",
     "-v 5,raw16(raw16),New_Bad_Blk_Count "
   //"-v 9,raw24(raw8),Power_On_Hours "
   //"-v 12,raw48,Power_Cycle_Count "
@@ -2178,7 +2180,7 @@ const drive_settings builtin_knowndrives[] = {
       // tested with KINGSTON SVP100S296G/CJR10202, KINGSTON SV100S2256G/D110225a
     "KINGSTON SV200S3(64|128|256)G|" // SSDNow V200 Series, tested with KINGSTON SV200S3128G/E120506a
     "[MN]T-(64|128|256|512|[124]TB?)( 22..)?|" // KingSpec MT/NT, MAS0902A-B2C or CS1802A-B2C, tested with
-      // MT-512/SN12574, NT-512/T191212, NT-1TB 2242/SN12574
+      // MT-512/SN12574, NT-512/T191212, NT-1TB 2242/SN12574, NT-1TB 2242/SN14546
     "TOSHIBA THNS128GG4BBAA|"  // Toshiba / Super Talent UltraDrive DX,
                                // tested with Toshiba 128GB 2.5" SSD (built in MacBooks)
     "TOSHIBA THNSNC128GMLJ|" // tested with THNSNC128GMLJ/CJTA0202 (built in Toshiba Protege/Dynabook)
@@ -2383,8 +2385,9 @@ const drive_settings builtin_knowndrives[] = {
     "SanDisk SD6S[BFP][12]M[0-9]*G(1022I?|1102)?|" // X110/X210 (88SS9175/187?), tested with SanDisk SD6SB1M064G1022I/X231600,
       // SanDisk SD6SB1M256G1022I/X231600, SanDisk SD6SF1M128G1022/X231200, SanDisk SD6SB2M512G1022I/X210400
       // SanDisk SD6SP1M128G1102/X231302
-    "SanDisk SD7S[BN][67]S-?(128|256|512|960)G(1122|-1006)?|" // X300 (88SS9189?), tested with
-      // SanDisk SD7SB6S128G1122/X3310000, SanDisk SD7SN6S-512G-1006/X3511006, SanDisk SD7SB7S960G/X36310DC
+    "SanDisk SD7S[BN](2Q|[67]S)-?(128|256|512|960)G(1122|-1006)?|" // X300 (88SS9189?), tested with
+      // SanDisk SD7SB6S128G1122/X3310000, SanDisk SD7SN6S-512G-1006/X3511006, SanDisk SD7SB7S960G/X36310DC,
+      // SanDisk SD7SB2Q-512G-1006/X2180006 (HP OEM)
     "SanDisk SD8[ST][BN]8U-?((128|256|512)G|1T00)(1122|2000|-10[01]6)|" // X400 (88SS1074), tested with SanDisk SD8SB8U128G1122/X4120000
       // SanDisk SD8TB8U-512G-1016/X4163116, SanDisk SD8SB8U1T002000/X4163000
     "SanDisk SD9S[BN]8W-?((128|256|512)G|[12]T00)(1122|-1006|1020)|" // X600, tested with SanDisk SD9SB8W128G1122/X6107000, SD9SB8W-512G-1006/X6103006
@@ -2562,8 +2565,8 @@ const drive_settings builtin_knowndrives[] = {
     "NFORCE (256|512)25 - SSZS13|" // Nextron NForce, tested with NFORCE 25625 - SSZS13/V0915A0
     "ONDA S-12 64GB|" // tested with ONDA S-12 64GB/U0401A0
     "OWC Envoy Pro|" // tested with OWC Envoy Pro/R0522A0 (0x1e91:0xa2a5)
-    "Patriot P2[01]0 ((128|256|512)GB|[12]TB)|" // tested with Patriot P200 256GB/S1022A0,
-      // Patriot P210 256GB/HPS2227P
+    "Patriot P2[01]0 ((128|256|512|1024)GB|[12]TB)|" // tested with Patriot P200 256GB/S1022A0,
+      // Patriot P210 256GB/HPS2227P, Patriot P210 1024GB/V0718B0
     "R3SL(120|240|480|960)G|" // AMD Radeon SSDs, tested with R3SL240G/P0422C
     "Ramsta SSD S800 (120|240|480)GB|" // SM2258G, tested with Ramsta SSD S800 480GB/RS81V0
     "SED2QII-LP SATA SSD ((64|128|256|512)GB|[12]TB)|" // ACPI SED2QII-LP, tested with
@@ -2581,7 +2584,8 @@ const drive_settings builtin_knowndrives[] = {
       // TS128GMSA370I/P1225CH1
       // TS16GMSA370/20140516, TS64GSSD370/20140516, TS256GSSD370/N0815B, TS256GSSD370S/N1114H,
       // TS512GSSD370S/N1114H, TS32GSSD420I/N1114H, TS32GSSD420K/P1225CE
-    "TS(16|32|64|128|512|256)GMTS4[03]0S?|" // TS256GMTS400, TS256GMTS430S/S0423A
+    "TS((16|32|64|128|256|512)G|1T)MTS4[03]0S?|" // Transcend 400/430S, tested with TS256GMTS400/O1225G,
+      // TS256GMTS430S/S0423A, TS1TMTS430S/22Z4W14J
     "TS(120|240)GMTS420S?|" // Transcend MTS420, tested with TS120GMTS420S/R0510A0
     "TS[1248]GSSD25H-S|" // tested with TS2GSSD25H-S/20121012
     "TS(128G|256G|512G|1T|2T|4T)SSD230S|" // TS128GSSD230S/P1025F8, TS2TSSD230S/22Z4W14J
@@ -2641,7 +2645,7 @@ const drive_settings builtin_knowndrives[] = {
   //"-v 232,raw48,Available_Reservd_Space "
     "-v 241,raw48,Host_Writes_32MiB "
     "-v 242,raw48,Host_Reads_32MiB "
-    "-v 245,raw48,TLC_Writes_32MiB " // FW N0815B, N1114H // TS128GMSA370I: Flash Write Sector Count
+    "-v 245,raw48,TLC_Writes_32MiB " // FW N0815B, N1114H // TS128GMSA370I, Patriot P210: Flash Write Sector Count
     "-v 246,raw48,SLC_Writes_32MiB "
     "-v 247,raw48,Raid_Recoverty_Ct "
     "-v 248,raw48,Unkn_SiliconMotion_Attr " // ADATA SU900/Q0125A
@@ -2727,8 +2731,8 @@ const drive_settings builtin_knowndrives[] = {
     "P3-(128|256|512|[124]TB)|" // Kingspec P3, tested with P3-256/U0329A0 (attributes 241/242: not 32MiB)
     "P4-(120|240|480|960)|" // Kingspec P4, tested with P4-240/VE0R6327
     "Patriot Burst Elite (120|240|480|960|1920)GB|"  // tested with Patriot Burst Elite 480GB/V1102A0, 960GB/V0414A0
-    "PNY 1TB SATA SSD|" // PNY CS900, tested with PNY 1TB SATA SSD/Y0307B0,
-      // also available with Maxio and Phison controllers
+    "PNY (500GB|1TB) SATA SSD|" // tested with PNY 500GB SATA SSD/Y0625A0 (indicates ATA-4 rev 17, no logs),
+      // PNY 1TB SATA SSD/Y0307B0 (CS900), also available with Maxio and Phison controllers
     "RX7 (240|256|512)G|" // tested with RX7 240G/T0910A0
     "SATA3 ((12[08]|240|256|480)G|[12]T)B SSD|" // TCSUNBOW X3, tested with SATA3 240GB SSD/S0618A0,
       // SATA3 1TB SSD/S1230A0,
@@ -2746,7 +2750,7 @@ const drive_settings builtin_knowndrives[] = {
     "HP(3418C5|3C09BA|5310B3|S2227I)|KFS03005|P0510E|P0725A|Q(0627|1107)A0|R(0529A|0817B0)|"
     "S(0222|0424|0509|0618|1211|1230)A0|S112[78]B0|T0(311|519|910)A0|"
     "U((0202|03[02]9|0401|0506|1124|1209)A|0302B)0|V0((414|609|823)A|(303|718)B)0|V1(027|102)A0|VE0R6327|"
-    "W((0201|0413|0714|0825)A|(0419|0814|1025)B)0|Y0(106A|307B)0|SHY09A0",
+    "W((0201|0413|0714|0825)A|(0419|0814|1025)B)0|Y0(106A|307B|625A)0|SHY09A0",
     "",
     "-v 148,raw48,Total_SLC_Erase_Ct "
     "-v 149,raw48,Max_SLC_Erase_Ct "
@@ -3426,7 +3430,11 @@ const drive_settings builtin_knowndrives[] = {
      // ST1000LM035-1RK172/SBM3 (0x125f:0xa42a),
      // ST2000LM007-1R8174/SBK2
     "ST(2000LM0(07|09|10)|1000LM03[578])-.*",
-    "", "", ""
+    "", "",
+    "-v 1,raw24/raw32 -v 7,raw24/raw32 "
+    "-v 9,msec24hour32 "
+    "-v 188,raw16 "
+    "-v 194,tempminmax:zz4wz0" // smartmontools >= 90c012b1eb2e (8.0): autodetected
   },
   // Flash accelerated, no SMART info in the specs
   // ST1000LX015-1U7172/SDM1
@@ -3661,8 +3669,8 @@ const drive_settings builtin_knowndrives[] = {
     "",
     "-v 9,minutes"
   },
-  { "Maxtor DiamondMax 4320 Ultra ATA",
-    "Maxtor (91728D8|91512D7|91303D6|91080D5|90845D4|90645D3|90648D[34]|90432D2)",
+  { "Maxtor DiamondMax 4320 Ultra ATA", // tested with Maxtor 90432D3/WAS82538
+    "Maxtor (91728D8|91512D7|91303D6|91080D5|90845D4|90645D3|90648D[34]|90432D[23])",
     "",
     "",
     "-v 9,minutes"
@@ -4547,6 +4555,10 @@ const drive_settings builtin_knowndrives[] = {
     "TOSHIBA DT02A(BA[246]|CA2)00",
     "", "", ""
   },
+  { "Toshiba E300", // tested with TOSHIBA HDWA130/MZ6OACF0
+    "TOSHIBA HDWA1[123]0", // missing: 500GB
+    "", "", ""
+  },
   { "Toshiba N300/MN NAS HDD", // tested with TOSHIBA HDWQ140/FJ1M, TOSHIBA HDWN160/FS1M,
       // TOSHIBA HDWN180/GX2M, TOSHIBA HDWG440/0601 (4TB), TOSHIBA HDWG480/0601 (8TB),
       // TOSHIBA HDWG11A/0603 (10TB), TOSHIBA HDWG21C/0601 (12TB), TOSHIBA HDWG21E/0601 (14TB),
@@ -4561,6 +4573,16 @@ const drive_settings builtin_knowndrives[] = {
   //"-v 23,raw48,Helium_Condition_Lower " // ] >= 12TB
   //"-v 24,raw48,Helium_Condition_Upper " // ]
     "-v 27,raw48,MAMR_Health_Monitor" // HDWG51J/0104
+  },
+  { "Toshiba N300 Pro", // tested with TOSHIBA HDWG82CUZSVB/0501
+    "TOSHIBA HDWG(740(UZSV|XZST)D|(760|780|71A|51C|81E|81G|81J|82A|82C|82E)(UZSV|XZST)B)",
+      // 740: 4T, 760: 6T, 780: 8T, 71A: 10T, 51C: 12T, 81E: 14T, 81G: 16T, 81J: 18T,
+      // 82A: 20T, 82C: 22T, 82E: 24T
+      // *XZST?: retail, *UZSV?: bulk
+    "", "",
+  //"-v 23,raw48,Helium_Condition_Lower "
+  //"-v 24,raw48,Helium_Condition_Upper "
+    "-v 27,raw48,MAMR_Health_Monitor"
   },
   { "Toshiba P300 (CMR)", // tested with TOSHIBA HDWD120/MX4OACF0
     "TOSHIBA HDWD1(05|10|20|30)",
@@ -4756,9 +4778,16 @@ const drive_settings builtin_knowndrives[] = {
     "", "",
     "-v 1,raw24/raw32 -v 7,raw24/raw32 -v 188,raw16"
   },
-  { "Seagate Medalist 1010, 1720, 1721, 2120, 3230 and 4340",  // ATA2, with -t permissive
+  { "Seagate Medalist 1010, 1720, 1721, 2120, 3230 and 4340",  // ATA2, with -T permissive
     "ST3(1010|1720|1721|2120|3230|4340)A",
     "", "", ""
+  },
+  { "Seagate Medalist 1012, 1722, 2122, 3232, and 4342", // ATA2, with -T permissive
+      // tested with ST32122A/3.02
+      // https://www.seagate.com/support/disc/manuals/ata/4342pmb.pdf
+    "ST3(101|172|212|323|434)2A",
+    "", "",
+    "-v 1,raw24/raw32 -v 7,raw24/raw32"
   },
   { "Seagate Medalist 2110, 3221, 4321, 6531, and 8641",
     "ST3(2110|3221|4321|6531|8641)A",
@@ -5021,7 +5050,8 @@ const drive_settings builtin_knowndrives[] = {
     "-v 9,msec24hour32 "
     "-v 183,raw48,SATA_Downshift_Count "
     "-v 188,raw16 "
-    "-v 195,raw48,ECC_On_the_Fly_Count "
+    "-v 194,tempminmax:zz4wz0 " // smartmontools >= 90c012b1eb2e (8.0): autodetected
+    "-v 195,raw24/raw32,ECC_On_the_Fly_Count "
     "-v 240,msec24hour32"
   },
   { "Seagate Barracuda ES.2", // fixed firmware
@@ -5213,9 +5243,10 @@ const drive_settings builtin_knowndrives[] = {
   { "Seagate Exos X18", // tested with ST12000NM000J-2TY103/SN02,
       // ST16000NM000J-2TW103/SC02, ST16000NM000J-2TW103/SCE2,
       // ST18000NM000J-2TV103/SN01, ST18000NM000J-2TV103/SN02,
-      // ST18000NM002J-2TV133/PAL7 (Dell), OOS14000G/OOS1
+      // ST18000NM002J-2TV133/PAL7 (Dell),
+      // OOS12000G/OOS1, OOS14000G/OOS1
     "ST1(0000NM0(18|20)G|[2468]000NM00[012]J)-.*|"
-    "OOS14000G", // 14TB refurbished and rebranded
+    "OOS1[24]000G", // 12/14TB refurbished and rebranded
     "", "",
     "-v 1,raw24/raw32 -v 7,raw24/raw32 "
     "-v 18,raw48,Head_Health "
@@ -5644,8 +5675,9 @@ const drive_settings builtin_knowndrives[] = {
     "SanDisk (Extreme )?Portable SSD|" // tested with SanDisk Portable SSD/UM5004RL
       // (SanDisk SDSSDE30-2T00, 0x0781:0x55b0),
       // SanDisk Extreme Portable SSD/415000RL (SanDisk SDSSDE60-1T00-G25, 0x0781:0x558c)
-    "SanDisk SD9SN8W[124]T00", // tested with SanDisk SD9SN8W2T00/X61110RL
+    "SanDisk SD9SN8W[124]T00|" // tested with SanDisk SD9SN8W2T00/X61110RL
       // (SanDisk Extreme Portable SSD, 0x0781:0x558c)
+    "SanDisk SDSSDX725A [124]T00", // tested with SanDisk SDSSDX725A 1T00/411030RL (WD SA530)
     "", "",
   //"-v 5,raw16(raw16),Reallocated_Sector_Ct " // Reassigned Block Count
   //"-v 9,raw24(raw8),Power_On_Hours "
@@ -5936,8 +5968,9 @@ const drive_settings builtin_knowndrives[] = {
     "WDC WD(4|6|8|10|12|16|25)00BEAS-.*",
     "", "", ""
   },
-  { "Western Digital Scorpio Blue Serial ATA", // tested with WDC WD3200BEVS-08VAT2/14.01A14
-    "WDC WD((4|6|8|10|12|16|25|32)00BEVS|(8|12|16|25|32|40|50|64)00BEVT|7500KEVT|10TEVT)-.*",
+  { "Western Digital Scorpio Blue Serial ATA", // tested with WDC WD3200BEVS-08VAT2/14.01A14,
+      // WDC WD3200BVVT-63A26Y0/01.01A01 (White label)
+    "WDC WD((4|6|8|10|12|16|25|32)00BEVS|(8|12|16|25|32|40|50|64)00B[EV]VT|7500KEVT|10TEVT)-.*",
     "", "", ""
   },
   { "Western Digital Scorpio Blue Serial ATA (AF)", // tested with
@@ -6339,9 +6372,15 @@ const drive_settings builtin_knowndrives[] = {
     "",
     "-d sat"
   },
+  { "USB: Samsung SD card reader; ",
+    "0x04e8:0x61fd",
+    "0x0005",
+    "",
+    "" // unsupported, '-d sntasmedia' (below) disconnects device
+  },
   { "USB: Samsung Portable SSD T9; ASMedia ASM2362",
     "0x04e8:0x61fd",
-    "", // 0x0100
+    "0x0100",
     "",
     "-d sntasmedia"
   },
@@ -6973,7 +7012,7 @@ const drive_settings builtin_knowndrives[] = {
     "", // 0x0157
     "", // '-d sat' works with SATA disks and also provides some info from SAS disks.
     "-d sat" // 'smartctl -d scsi -i ...' with a SAS disk times out, disconnects the device
-             // and then requires a power cycle.
+             // and then requires a power cycle.  See also 0x13fd:0x5912 (0x0157) below.
   },
   // Atech Flash Technology
   { "USB: ; Atech", // Kingston
@@ -7026,8 +7065,8 @@ const drive_settings builtin_knowndrives[] = {
   },
   { "USB: ; Initio",
     "0x13fd:0x....",
-    "",
-    "",
+    "", // 0x13fd:0x5912 (0x0157): Blueendless BS-HD01S SAS docking station
+    "", // (minor SAS support, same behavior as 0x1111:0x2222 above)
     "-d sat"
   },
   // Phison
@@ -7038,6 +7077,12 @@ const drive_settings builtin_knowndrives[] = {
     "-d sntasmedia" // limited info only
   },
   // StarTech
+  { "USB: StarTech USB312SAT3CB; ASMedia ASMT105x", // USB3.1->SATA
+    "0x14b0:0x0207",
+    "", // 0x0100
+    "",
+    "-d sat"
+  },
   { "USB: StarTech 1USB4-NVME-ENCLOSURE; ASMedia ASM2464PD", // USB3->PCIe (NVMe)
     "0x14b0:0x020b",
     "",
@@ -7115,7 +7160,7 @@ const drive_settings builtin_knowndrives[] = {
   },
   { "USB: ; JMicron JMS583", // USB->PCIe (NVMe)
     "0x152d:0x0583",
-    "0xXXXX", // TODO: add 'bcdDevice' values of devices which support '-d sntjmicron'
+    "0x0213",
     "",
     "-d sntjmicron" // Caution: Using this on the USB->SATA adapter above issues the
                     // SAT command 'ATA hardware reset'
@@ -7254,9 +7299,15 @@ const drive_settings builtin_knowndrives[] = {
   },
   { "USB: ; JMicron JMS583", // USB->PCIe (NVMe)
     "0x152d:0xa583",
-    "", // 0x0214
+    "0x0214",
     "",
-    "-d sntjmicron"
+    "-d sntjmicron" // hangs until timeout on USB->mSATA adapter (below)
+  },
+  { "USB: ; JMicron", // USB->SATA
+    "0x152d:0xa583",
+    "0x6204", // USB->mSATA adapter
+    "",
+    "-d sat"
   },
   // PNY
   { "USB: ; PNY",
