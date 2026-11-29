@@ -999,9 +999,9 @@ static int parse_options(int argc, char** argv, const char * & type,
                   strcmp(name, "wcreorder") != 0)
                 badarg = true;
             }
-            on  = !strncmp(optarg+n2, "on", len2);
-            off = !strncmp(optarg+n2, "off", len2);
-            ata = !strncmp(optarg+n2, "ata", len2);
+            on  = (len2 == 2 && !strncmp(optarg+n2, "on", 2));
+            off = (len2 == 3 && !strncmp(optarg+n2, "off", 3));
+            ata = (len2 == 3 && !strncmp(optarg+n2, "ata", 3));
           }
           if (n3 != len)
             val = ~0U;
