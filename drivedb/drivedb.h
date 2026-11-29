@@ -4573,6 +4573,16 @@ const drive_settings builtin_knowndrives[] = {
   //"-v 24,raw48,Helium_Condition_Upper " // ]
     "-v 27,raw48,MAMR_Health_Monitor" // HDWG51J/0104
   },
+  { "Toshiba N300 Pro", // tested with TOSHIBA HDWG82CUZSVB/0501
+    "TOSHIBA HDWG(740(UZSV|XZST)D|(760|780|71A|51C|81E|81G|81J|82A|82C|82E)(UZSV|XZST)B)",
+      // 740: 4T, 760: 6T, 780: 8T, 71A: 10T, 51C: 12T, 81E: 14T, 81G: 16T, 81J: 18T,
+      // 82A: 20T, 82C: 22T, 82E: 24T
+      // *XZST?: retail, *UZSV?: bulk
+    "", "",
+  //"-v 23,raw48,Helium_Condition_Lower "
+  //"-v 24,raw48,Helium_Condition_Upper "
+    "-v 27,raw48,MAMR_Health_Monitor"
+  },
   { "Toshiba P300 (CMR)", // tested with TOSHIBA HDWD120/MX4OACF0
     "TOSHIBA HDWD1(05|10|20|30)",
     "", "", ""
