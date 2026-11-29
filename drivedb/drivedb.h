@@ -3667,8 +3667,8 @@ const drive_settings builtin_knowndrives[] = {
     "",
     "-v 9,minutes"
   },
-  { "Maxtor DiamondMax 4320 Ultra ATA",
-    "Maxtor (91728D8|91512D7|91303D6|91080D5|90845D4|90645D3|90648D[34]|90432D2)",
+  { "Maxtor DiamondMax 4320 Ultra ATA", // tested with Maxtor 90432D3/WAS82538
+    "Maxtor (91728D8|91512D7|91303D6|91080D5|90845D4|90645D3|90648D[34]|90432D[23])",
     "",
     "",
     "-v 9,minutes"
