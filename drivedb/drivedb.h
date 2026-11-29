@@ -7298,9 +7298,15 @@ const drive_settings builtin_knowndrives[] = {
   },
   { "USB: ; JMicron JMS583", // USB->PCIe (NVMe)
     "0x152d:0xa583",
-    "", // 0x0214
+    "0x0214",
     "",
-    "-d sntjmicron"
+    "-d sntjmicron" // hangs until timeout on USB->mSATA adapter (below)
+  },
+  { "USB: ; JMicron", // USB->SATA
+    "0x152d:0xa583",
+    "0x6204", // USB->mSATA adapter
+    "",
+    "-d sat"
   },
   // PNY
   { "USB: ; PNY",
