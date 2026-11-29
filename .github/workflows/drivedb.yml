@@ -17,14 +17,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Run actions/checkout@v6 svn/tags/RELEASE_${{ matrix.version }}
-        uses: actions/checkout@v6
-        with:
-          ref: svn/tags/RELEASE_${{ matrix.version }}
+      - name: Download and unpack smartmontools-7.X.tar.gz
+        run: |
+          set -e -o pipefail
+          b="${{ matrix.version }}"
+          v=${b//_/.}
+          curl -L "https://github.com/smartmontools/smartmontools/releases/download/RELEASE_${b}/smartmontools-${v}.tar.gz" \
+          | tar -xvzf -
 
       - name: Build
         run: |
-          cd smartmontools && ./autogen.sh &&
+          mv -v smartmontools-7.* smartmontools &&
+          cd smartmontools &&
           mkdir build && cd build && ../configure &&
           make -j V=0 && ./smartctl -V && make check
 
