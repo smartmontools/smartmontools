@@ -2180,7 +2180,7 @@ const drive_settings builtin_knowndrives[] = {
       // tested with KINGSTON SVP100S296G/CJR10202, KINGSTON SV100S2256G/D110225a
     "KINGSTON SV200S3(64|128|256)G|" // SSDNow V200 Series, tested with KINGSTON SV200S3128G/E120506a
     "[MN]T-(64|128|256|512|[124]TB?)( 22..)?|" // KingSpec MT/NT, MAS0902A-B2C or CS1802A-B2C, tested with
-      // MT-512/SN12574, NT-512/T191212, NT-1TB 2242/SN12574
+      // MT-512/SN12574, NT-512/T191212, NT-1TB 2242/SN12574, NT-1TB 2242/SN14546
     "TOSHIBA THNS128GG4BBAA|"  // Toshiba / Super Talent UltraDrive DX,
                                // tested with Toshiba 128GB 2.5" SSD (built in MacBooks)
     "TOSHIBA THNSNC128GMLJ|" // tested with THNSNC128GMLJ/CJTA0202 (built in Toshiba Protege/Dynabook)
@@ -2584,7 +2584,8 @@ const drive_settings builtin_knowndrives[] = {
       // TS128GMSA370I/P1225CH1
       // TS16GMSA370/20140516, TS64GSSD370/20140516, TS256GSSD370/N0815B, TS256GSSD370S/N1114H,
       // TS512GSSD370S/N1114H, TS32GSSD420I/N1114H, TS32GSSD420K/P1225CE
-    "TS((16|32|64|128|256|512)G|1T)MTS4[03]0S?|" // TS256GMTS400, TS256GMTS430S/S0423A, TS1TMTS430S
+    "TS((16|32|64|128|256|512)G|1T)MTS4[03]0S?|" // Transcend 400/430S, tested with TS256GMTS400/O1225G,
+      // TS256GMTS430S/S0423A, TS1TMTS430S/22Z4W14J
     "TS(120|240)GMTS420S?|" // Transcend MTS420, tested with TS120GMTS420S/R0510A0
     "TS[1248]GSSD25H-S|" // tested with TS2GSSD25H-S/20121012
     "TS(128G|256G|512G|1T|2T|4T)SSD230S|" // TS128GSSD230S/P1025F8, TS2TSSD230S/22Z4W14J
@@ -3433,7 +3434,7 @@ const drive_settings builtin_knowndrives[] = {
     "-v 1,raw24/raw32 -v 7,raw24/raw32 "
     "-v 9,msec24hour32 "
     "-v 188,raw16 "
-  //"-v 194,tempminmax:zz4wz0" // smartmontools >= 8.0: autodetected
+  //"-v 194,tempminmax:zz4wz0" // smartmontools >= 90c012b1eb2e (8.0): autodetected
   },
   // Flash accelerated, no SMART info in the specs
   // ST1000LX015-1U7172/SDM1
@@ -5049,7 +5050,7 @@ const drive_settings builtin_knowndrives[] = {
     "-v 9,msec24hour32 "
     "-v 183,raw48,SATA_Downshift_Count "
     "-v 188,raw16 "
-  //"-v 194,tempminmax:zz4wz0 " // smartmontools >= 8.0: autodetected
+  //"-v 194,tempminmax:zz4wz0 " // smartmontools >= 90c012b1eb2e (8.0): autodetected
     "-v 195,raw24/raw32,ECC_On_the_Fly_Count "
     "-v 240,msec24hour32"
   },
@@ -7011,7 +7012,7 @@ const drive_settings builtin_knowndrives[] = {
     "", // 0x0157
     "", // '-d sat' works with SATA disks and also provides some info from SAS disks.
     "-d sat" // 'smartctl -d scsi -i ...' with a SAS disk times out, disconnects the device
-             // and then requires a power cycle.
+             // and then requires a power cycle.  See also 0x13fd:0x5912 (0x0157) below.
   },
   // Atech Flash Technology
   { "USB: ; Atech", // Kingston
@@ -7064,8 +7065,8 @@ const drive_settings builtin_knowndrives[] = {
   },
   { "USB: ; Initio",
     "0x13fd:0x....",
-    "",
-    "",
+    "", // 0x13fd:0x5912 (0x0157): Blueendless BS-HD01S SAS docking station
+    "", // (minor SAS support, same behavior as 0x1111:0x2222 above)
     "-d sat"
   },
   // Phison
