@@ -16,6 +16,9 @@
 #include <mach/mach_error.h>
 #include <mach/mach_init.h>
 #include <sys/utsname.h>
+#include <cstring>
+#include <string>
+#include <vector>
 #include <IOKit/IOCFPlugIn.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/IOReturn.h>
@@ -34,12 +37,30 @@
 #include <smartmon/nvmecmds.h>
 #include <smartmon/utility.h>
 #include "os_darwin.h"
+#ifdef HAVE_IOUSBHOST
+#include "os_darwin_usb.h"
+#endif
 #include <smartmon/dev_interface.h>
 
 namespace smartmon {
 SMARTMON_BEGIN_VERSION_NAMESPACE
 
+#ifdef HAVE_IOUSBHOST
+using namespace os_darwin;
+#endif
+
 #define ARGUSED(x) ((void)(x))
+
+#ifdef HAVE_IOUSBHOST
+static bool is_supported_darwin_usb_type(const char * type)
+{
+  if (!type)
+    return false;
+  const std::string name(type, strcspn(type, ",/"));
+  return name == "sat" || name == "sntasmedia" || name == "sntjmicron"
+      || name == "sntrealtek";
+}
+#endif // HAVE_IOUSBHOST
 
 // examples for smartctl
 static const char  smartctl_examples[] =
@@ -360,6 +381,82 @@ static int make_device_names (char*** devlist, const char* name) {
   return -1;
 }
 
+#ifdef HAVE_IOUSBHOST
+/////////////////////////////////////////////////////////////////////////////
+/// Raw USB SCSI transport using IOUSBHost DeviceCapture.
+
+class darwin_usb_scsi_device
+: public /*implements*/ scsi_device
+{
+public:
+  darwin_usb_scsi_device(smart_interface * intf, const char * dev_name,
+    const char * req_type);
+  virtual ~darwin_usb_scsi_device();
+
+  virtual bool is_open() const override;
+  virtual bool open() override;
+  virtual bool close() override;
+  virtual bool scsi_pass_through(scsi_cmnd_io * iop) override;
+
+private:
+  darwin_usb_scsi_device(const darwin_usb_scsi_device &) = delete;
+  void operator=(const darwin_usb_scsi_device &) = delete;
+
+  darwin_usb_handle * m_handle;
+};
+
+darwin_usb_scsi_device::darwin_usb_scsi_device(smart_interface * intf,
+  const char * dev_name, const char * req_type)
+: smart_device(intf, dev_name, "scsi", req_type), m_handle(nullptr)
+{
+}
+
+darwin_usb_scsi_device::~darwin_usb_scsi_device()
+{
+  close();
+}
+
+bool darwin_usb_scsi_device::is_open() const
+{
+  return m_handle != nullptr;
+}
+
+bool darwin_usb_scsi_device::open()
+{
+  if (m_handle)
+    return true;
+
+  int err = 0;
+  std::string errmsg;
+  m_handle = darwin_usb_open(get_dev_name(), err, errmsg);
+  if (!m_handle)
+    return set_err(err ? err : EIO, "%s", errmsg.c_str());
+  set_info().info_name = strprintf("%s [USB %s]", get_dev_name(),
+    darwin_usb_transport_name(m_handle));
+  return true;
+}
+
+bool darwin_usb_scsi_device::close()
+{
+  darwin_usb_close(m_handle);
+  m_handle = nullptr;
+  return true;
+}
+
+bool darwin_usb_scsi_device::scsi_pass_through(scsi_cmnd_io * iop)
+{
+  if (!m_handle)
+    return set_err(EBADF, "raw USB device is not open");
+
+  int err = 0;
+  std::string errmsg;
+  if (!darwin_usb_scsi_pass_through(m_handle, iop, err, errmsg))
+    return set_err(err ? err : EIO, "%s", errmsg.c_str());
+  return true;
+}
+
+#endif // HAVE_IOUSBHOST
+
 /////////////////////////////////////////////////////////////////////////////
 /// Implement standard ATA support
 
@@ -544,6 +641,12 @@ protected:
 
   virtual smart_device * autodetect_smart_device(const char * name) override;
 
+private:
+#ifdef HAVE_IOUSBHOST
+  smart_device * get_usb_smart_device(const char * name,
+    const darwin_usb_device_info & info, const char * type);
+  bool scan_usb_smart_devices(smart_device_list & devlist);
+#endif
 };
 
 /////////////////////////////////////////////////////////////////////////////
@@ -632,10 +735,41 @@ ata_device * darwin_smart_interface::get_ata_device(const char * name, const cha
   return new darwin_ata_device(this, name, type);
 }
 
-scsi_device * darwin_smart_interface::get_scsi_device(const char *, const char *)
+scsi_device * darwin_smart_interface::get_scsi_device(const char * name, const char * type)
 {
-  return 0; // scsi devices are not supported [yet]
+  // General Darwin SCSI pass-through is still unavailable.  Raw USB access is
+  // selected with the usbraw:diskN device name or a whole-disk /dev/diskN
+  // name, which keeps 'smartctl -d sat /dev/diskN' working.  smartd rejects
+  // the resulting SAT/SNT/SCSI device types in register_device().
+#ifdef HAVE_IOUSBHOST
+  if (darwin_usb_is_device_name(name))
+    return new darwin_usb_scsi_device(this, name, type);
+#endif
+  return nullptr;
 }
+
+#ifdef HAVE_IOUSBHOST
+smart_device * darwin_smart_interface::get_usb_smart_device(const char * name,
+  const darwin_usb_device_info & info, const char * type)
+{
+  const char * usbtype = type;
+  if (!usbtype || !*usbtype) {
+    usbtype = get_usb_dev_type_by_id(info.vendor_id, info.product_id,
+      info.device_version);
+    if (!is_supported_darwin_usb_type(usbtype)) {
+      // A standard SAT INQUIRY is safe for an unknown or unsupported bridge.
+      // Vendor-specific SNT commands are selected only from the drive database.
+      clear_err();
+      usbtype = "sat,auto";
+    }
+  }
+
+  scsi_device * scsidev = new darwin_usb_scsi_device(this, name, "");
+  if (!strcmp(usbtype, "scsi"))
+    return scsidev;
+  return get_scsi_passthrough_device(usbtype, scsidev);
+}
+#endif // HAVE_IOUSBHOST
 
 nvme_device * darwin_smart_interface::get_nvme_device(const char * name, const char * type,
   unsigned nsid)
@@ -644,71 +778,79 @@ nvme_device * darwin_smart_interface::get_nvme_device(const char * name, const c
 }
 
 smart_device * darwin_smart_interface::autodetect_smart_device(const char * name)
-{ // TODO - refactor as a function
+{
   // Acceptable device names are:
   // /dev/disk*
   // /dev/rdisk*
   // disk*
   // IOService:*
   // IODeviceTree:*
-  const char *devname = NULL;
-  io_object_t disk;
-  
-  if (strncmp (name, "/dev/rdisk", 10) == 0)
-    devname = name + 6;
-  else if (strncmp (name, "/dev/disk", 9) == 0)
-    devname = name + 5;
-  else if (strncmp (name, "disk", 4) == 0)
-    // allow user to just say 'disk0'
-    devname = name;
-  // Find the device. This part should be the same for the NVMe and ATA
-  if (devname) {
-      CFMutableDictionaryRef matcher;
-      matcher = IOBSDNameMatching (kIOMasterPortDefault, 0, devname);
-      disk = IOServiceGetMatchingService (kIOMasterPortDefault, matcher);
-  }
-  else {
-      disk = IORegistryEntryFromPath (kIOMasterPortDefault, name);
-  }
-  if (! disk) {
-      return 0;
-  }
-  io_registry_entry_t tmpdisk=disk;
-  
-  
-  while (! is_smart_capable (tmpdisk, "ATA"))
-    {
-      IOReturn err;
-      io_object_t prevdisk = tmpdisk;
-
-      // Find this device's parent and try again.
-      err = IORegistryEntryGetParentEntry (tmpdisk, kIOServicePlane, &tmpdisk);
-      if (err != kIOReturnSuccess || ! tmpdisk)
-      {
-        IOObjectRelease (prevdisk);
-        break;
-      }
-    }
-    if (tmpdisk)
-      return new darwin_ata_device(this, name, "");
-    tmpdisk=disk;
-    while (! is_smart_capable (tmpdisk, "NVME"))
-      {
-        IOReturn err;
-        io_object_t prevdisk = tmpdisk;
-
-        // Find this device's parent and try again.
-        err = IORegistryEntryGetParentEntry (tmpdisk, kIOServicePlane, &tmpdisk);
-        if (err != kIOReturnSuccess || ! tmpdisk)
-        {
-          IOObjectRelease (prevdisk);
-          break;
+  // usbraw:disk* (only with raw USB support)
+#ifdef HAVE_IOUSBHOST
+  const bool explicit_raw = darwin_usb_is_explicit_name(name);
+#else
+  const bool explicit_raw = false;
+#endif
+  if (!explicit_raw) {
+    // Prefer native ATA SMART drivers, including third-party SAT drivers.
+    // For NVMe, a native capability key is insufficient on some USB bridges:
+    // the driver may provide Identify but reject SMART GetLogPage.
+    const char * bsd_name = nullptr;
+    if (!strncmp(name, "/dev/rdisk", 10))
+      bsd_name = name + 6;
+    else if (!strncmp(name, "/dev/disk", 9))
+      bsd_name = name + 5;
+    else if (!strncmp(name, "disk", 4))
+      // allow user to just say 'disk0'
+      bsd_name = name;
+    io_service_t service = bsd_name
+      ? IOServiceGetMatchingService(MACH_PORT_NULL,
+          IOBSDNameMatching(MACH_PORT_NULL, 0, bsd_name))
+      : IORegistryEntryFromPath(MACH_PORT_NULL, name);
+    if (!service)
+      return nullptr;
+    // Walk up the registry until a SMART capable provider is found.
+    while (service) {
+      const bool ata = is_smart_capable(service, "ATA");
+      const bool nvme = !ata && is_smart_capable(service, "NVME");
+      io_service_t parent = MACH_PORT_NULL;
+      if (!ata && !nvme)
+        IORegistryEntryGetParentEntry(service, kIOServicePlane, &parent);
+      IOObjectRelease(service);
+      if (ata)
+        return new darwin_ata_device(this, name, "");
+      if (nvme) {
+#ifdef HAVE_IOUSBHOST
+        darwin_usb_device_info info;
+        int error = 0;
+        std::string message;
+        if (darwin_usb_get_device_info(name, info, error, message)) {
+          const char * type = get_usb_dev_type_by_id(info.vendor_id,
+            info.product_id, info.device_version);
+          if (type && str_starts_with(type, "snt")
+              && is_supported_darwin_usb_type(type))
+            return get_usb_smart_device(name, info, type);
+          clear_err();
         }
-      }  
-    if (tmpdisk)
-      return new darwin_nvme_device(this, name, "", 0);
+#endif
+        return new darwin_nvme_device(this, name, "", 0);
+      }
+      service = parent;
+    }
+  }
 
-  // try ATA as a last option, for compatibility
+#ifdef HAVE_IOUSBHOST
+  darwin_usb_device_info usb_info;
+  int usb_error = 0;
+  std::string usb_error_message;
+  if (darwin_usb_get_device_info(name, usb_info, usb_error, usb_error_message))
+    return get_usb_smart_device(name, usb_info, nullptr);
+  if (explicit_raw)
+    return set_err_np(usb_error ? usb_error : ENODEV, "%s",
+      usb_error_message.c_str());
+#endif
+
+  // Preserve the legacy ATA fallback for devices without a native SMART key.
   return new darwin_ata_device(this, name, "");
 }
 
@@ -719,6 +861,28 @@ static void free_devnames(char * * devnames, int numdevs)
   free(devnames);
 }
 
+#ifdef HAVE_IOUSBHOST
+bool darwin_smart_interface::scan_usb_smart_devices(smart_device_list & devlist)
+{
+  std::vector<darwin_usb_device_info> usb_devices;
+  int usb_error = 0;
+  std::string usb_error_message;
+  if (!darwin_usb_scan_devices(usb_devices, usb_error, usb_error_message))
+    return set_err(usb_error ? usb_error : EIO, "%s",
+      usb_error_message.c_str());
+
+  for (std::vector<darwin_usb_device_info>::const_iterator it =
+      usb_devices.begin(); it != usb_devices.end(); ++it) {
+    smart_device * dev = get_usb_smart_device(it->device_name.c_str(), *it,
+      nullptr);
+    if (!dev)
+      return false;
+    devlist.push_back(dev);
+  }
+  return true;
+}
+#endif // HAVE_IOUSBHOST
+
 bool darwin_smart_interface::scan_smart_devices(smart_device_list & devlist,
   const char * type, const char * pattern /*= 0*/)
 {
@@ -726,6 +890,14 @@ bool darwin_smart_interface::scan_smart_devices(smart_device_list & devlist,
     set_err(EINVAL, "DEVICESCAN with pattern not implemented yet");
     return false;
   }
+
+#ifdef HAVE_IOUSBHOST
+  // Raw USB access captures the complete device and requires an unmounted
+  // disk.  Never add these devices to default scans: smartd repeatedly opens
+  // scanned devices.  They are only listed for an explicit 'usb' scan type.
+  if (type && !strcmp(type, "usb"))
+    return scan_usb_smart_devices(devlist);
+#endif
 
   // Make namelists
   char * * atanames = 0; int numata = 0;

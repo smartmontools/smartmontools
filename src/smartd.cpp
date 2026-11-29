@@ -6234,6 +6234,14 @@ static int ReadOrMakeConfigEntries(dev_config_vector & conf_entries, smart_devic
 static bool register_device(dev_config & cfg, dev_state & state,
   std::unique_ptr<smart_device> & dev, const dev_config_vector * prev_cfgs)
 {
+  // Raw USB capture detaches the device from the kernel drivers.  It is
+  // intentionally a smartctl-only opt-in and must never run in the daemon.
+  if (!strncmp(cfg.name.c_str(), "usbraw:", 7)) {
+    PrintOut(LOG_CRIT, "Device: %s, raw USB access is not supported by smartd\n",
+      cfg.name.c_str());
+    return false;
+  }
+
   bool scanning;
   if (!dev) {
     // Get device of appropriate type
@@ -6251,6 +6259,19 @@ static bool register_device(dev_config & cfg, dev_state & state,
     // Use device from device scan
     scanning = true;
   }
+
+#ifdef HAVE_IOUSBHOST
+  // On Darwin, SCSI/SAT/SNT device types only come from the raw USB backend,
+  // which captures the device.  Reject it even when selected or autodetected
+  // from a plain /dev/diskN name, not just the explicit usbraw: selector above.
+  if (!strncmp(dev->get_dev_type(), "sat", 3)
+      || !strncmp(dev->get_dev_type(), "snt", 3)
+      || !strcmp(dev->get_dev_type(), "scsi")) {
+    PrintOut(LOG_CRIT, "Device: %s, raw USB access is not supported by smartd\n",
+      cfg.name.c_str());
+    return false;
+  }
+#endif
 
   // Save old info
   smart_device::device_info oldinfo = dev->get_info();

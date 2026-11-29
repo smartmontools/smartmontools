@@ -2,7 +2,7 @@
 # configure.ac
 #
 dnl Process this file with autoconf to produce a configure script.
-AC_PREREQ([2.64])
+AC_PREREQ([2.65])
 AC_INIT([smartmontools],[8.0],[smartmontools-support@listi.jpberlin.de],[],[https://www.smartmontools.org/])
 AM_INIT_AUTOMAKE([1.13 foreign subdir-objects tar-ustar])
 LT_INIT([disable_shared])
@@ -40,6 +40,16 @@ AC_ARG_VAR(WINDRES, [Windows resource compiler command])
 AC_ARG_VAR(MAKENSIS, [NSIS compiler command])
 
 AC_CANONICAL_HOST
+
+# The Darwin raw USB backend uses IOUSBHost, whose public API is Objective-C.
+# Automake requires this macro to be invoked unconditionally when a Makefile.am
+# contains Objective-C++ sources, even though the source is built on Darwin only.
+AC_PROG_OBJCXX
+# Some libtool releases do not provide an Objective-C++ configuration.  Its
+# Darwin PIC/object rules can use the C++ tag while OBJCXX still compiles .mm.
+m4_ifdef([_LT_LANG_OBJCXX_CONFIG],
+  [AC_SUBST([LIBTOOL_OBJCXX_TAG], [OBJCXX])],
+  [AC_SUBST([LIBTOOL_OBJCXX_TAG], [CXX])])
 
 # Some make targets are incompatible with cross-compiling.
 # Note: Don't use 'test "$cross_compiling" = "yes"' because it may be "maybe".
@@ -723,6 +733,7 @@ os_dnsdomainname=
 os_nisdomainname="'domainname'"
 os_posix=yes
 os_darwin=no
+os_darwin_usb=no
 os_solaris=no
 os_win32=no
 os_win32_mingw=no
@@ -797,6 +808,21 @@ case "${host}" in
   *-*-darwin*)
     os_deps='os_darwin.lo'
     os_libs='-framework CoreFoundation -framework IOKit'
+    AC_LANG_PUSH([Objective C++])
+    save_OBJCXXFLAGS=$OBJCXXFLAGS
+    OBJCXXFLAGS="$CXXFLAGS $OBJCXXFLAGS -fblocks"
+    AC_MSG_CHECKING([for the IOUSBHost Objective-C API])
+    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#import <IOUSBHost/IOUSBHost.h>]],
+      [[IOUSBHostDevice * device = nil; [device destroy];]])],
+      [AC_MSG_RESULT([yes]); os_darwin_usb=yes],
+      [AC_MSG_RESULT([no]); AC_MSG_WARN([IOUSBHost not available; raw USB support disabled])])
+    OBJCXXFLAGS=$save_OBJCXXFLAGS
+    AC_LANG_POP([Objective C++])
+    if test "$os_darwin_usb" = yes; then
+      os_deps="$os_deps os_darwin_usb.lo"
+      os_libs="$os_libs -framework DiskArbitration -framework Foundation -Wl,-weak_framework,IOUSBHost"
+      AC_DEFINE([HAVE_IOUSBHOST], [1], [Define to 1 if the IOUSBHost API is available])
+    fi
     os_darwin=yes
     os_man_filter=Darwin
     ;;
@@ -816,6 +842,18 @@ esac
 
 # Replace if '--with-os-deps' was specified
 test -z "$with_os_deps" || os_deps="$with_os_deps"
+if test -n "$with_os_deps" && test "$os_darwin_usb" = yes; then
+  os_darwin_dep=no
+  os_darwin_usb_dep=no
+  for x in $os_deps; do
+    x=${x#./}
+    test "$x" = os_darwin.lo && os_darwin_dep=yes
+    test "$x" = os_darwin_usb.lo && os_darwin_usb_dep=yes
+  done
+  if test "$os_darwin_dep" = yes && test "$os_darwin_usb_dep" = no; then
+    os_deps="$os_deps os_darwin_usb.lo"
+  fi
+fi
 
 AC_MSG_CHECKING([whether the OS provides a POSIX API])
 if test "$os_posix" = "yes"; then
