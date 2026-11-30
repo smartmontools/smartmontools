@@ -180,6 +180,9 @@ The Error Information log is truncated to 8 and the Self-test log to 18 entries,
 larger than 512 bytes are rejected.
 Longer transfers caused device resets or returned zeros beyond 512 bytes.
 Each `-T permissive` option overrides the limit for one transfer.
+With `-d sntasmedia`, Get Log Page transfers shorter than 512 bytes (e.g. `-l error,1`) are
+read into a 512-byte buffer because the bridges return 512 bytes; the overrun made the
+bridge hang until it was reset.
 
 - The handling of unaligned integers in data structures has been reworked.
 Most `packed` structure attributes are no longer needed and have been removed.

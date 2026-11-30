@@ -8,6 +8,7 @@
 # For each DATADIR/NAME.TYPE.OPTS.expected runs
 #   SMARTCTL [-B DRIVEDB] -d TYPE -OPT1 -OPT2 ... - < DATADIR/NAME.trace
 # where OPTS is a '_' separated list of single letter options, e.g. "x" or "i_H_A".
+# An option argument is attached to its letter, e.g. "lerror,1" for '-l error,1'.
 # DRIVEDB replaces the drive database, so that an installed one (global or
 # local entries) does not affect the result.
 #
