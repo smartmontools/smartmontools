@@ -1,9 +1,9 @@
 /*
  * os_win32/wmiquery.cpp
  *
- * Home page of code is: http://www.smartmontools.org
+ * Home page of code is: https://www.smartmontools.org
  *
- * Copyright (C) 2011-13 Christian Franke
+ * Copyright (C) 2011-26 Christian Franke
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -15,6 +15,9 @@
 #include <smartmon/os_win32/wmiquery.h>
 
 #include <stdio.h>
+
+namespace smartmon {
+SMARTMON_BEGIN_VERSION_NAMESPACE
 
 /////////////////////////////////////////////////////////////////////////////
 // com_bstr
@@ -65,34 +68,32 @@ std::string wbem_object::get_str(const char * name) /*const*/
   return s;
 }
 
-bool wbem_object::get_str_array(const char * name, std::vector<std::string> & strs) /*const*/
+std::vector<std::string> wbem_object::get_multi_str(const char * name) /*const*/
 {
-  strs.clear();
+  std::vector<std::string> ms;
   if (!m_intf)
-    return false;
+    return ms;
 
   VARIANT var; VariantInit(&var);
   if (m_intf->Get(com_bstr(name), 0L, &var, (CIMTYPE*)0, (LPLONG)0) /* != WBEM_S_NO_ERROR */)
-    return false;
+    return ms;
 
-  bool ok = false;
-  LONG lb = 0, ub = -1;
-  if (   var.vt == (VT_ARRAY | VT_BSTR) && var.parray
-      && SUCCEEDED(SafeArrayGetLBound(var.parray, 1, &lb))
-      && SUCCEEDED(SafeArrayGetUBound(var.parray, 1, &ub))) {
-    for (LONG i = lb; i <= ub; i++) {
-      BSTR bstr = 0;
-      if (FAILED(SafeArrayGetElement(var.parray, &i, &bstr)))
-        continue;
-      std::string s;
-      if (com_bstr::to_str(bstr, s))
-        strs.push_back(s);
-      SysFreeString(bstr);
+  LONG lo, up;
+  if (   var.vt == (VT_BSTR | VT_ARRAY) && var.parray
+      && SafeArrayGetLBound(var.parray, 1, &lo) == S_OK
+      && SafeArrayGetUBound(var.parray, 1, &up) == S_OK
+      && lo <= up                                      ) {
+    LONG n = up - lo + 1;
+    void * p = nullptr;
+    if (SUCCEEDED(SafeArrayAccessData(var.parray, &p))) {
+      ms.resize(n);
+      for (LONG i = 0; i < n; i++)
+        com_bstr::to_str(reinterpret_cast<const BSTR *>(p)[i], ms[i]);
+      SafeArrayUnaccessData(var.parray);
     }
-    ok = true;
   }
   VariantClear(&var);
-  return ok;
+  return ms;
 }
 
 
@@ -214,3 +215,6 @@ bool wbem_services::query1(wbem_object & obj, const char * qstr, ...) /*const*/
   va_end(args);
   return ok;
 }
+
+SMARTMON_END_VERSION_NAMESPACE
+} // namespace smartmon

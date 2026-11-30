@@ -3,13 +3,13 @@
  *
  * Home page of code is: https://www.smartmontools.org
  *
- * Copyright (C) 2011-25 Christian Franke
+ * Copyright (C) 2011-26 Christian Franke
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef WMIQUERY_H
-#define WMIQUERY_H
+#ifndef SMARTMON_WMIQUERY_H
+#define SMARTMON_WMIQUERY_H
 
 #include <smartmon/smartmon_defs.h>
 
@@ -17,6 +17,9 @@
 
 #include <string>
 #include <vector>
+
+namespace smartmon {
+SMARTMON_BEGIN_VERSION_NAMESPACE
 
 /////////////////////////////////////////////////////////////////////////////
 // com_bstr
@@ -111,8 +114,8 @@ public:
   /// Get string representation.
   std::string get_str(const char * name) /*const*/;
 
-  /// Get string array (e.g. HardwareID), return false if not available.
-  bool get_str_array(const char * name, std::vector<std::string> & strs) /*const*/;
+  /// Get multi string representation.
+  std::vector<std::string> get_multi_str(const char * name) /*const*/;
 
 private:
   /// Contents is set by wbem_enumerator.
@@ -172,4 +175,7 @@ private:
   com_intf_ptr<IWbemServices> m_intf;
 };
 
-#endif // WMIQUERY_H
+SMARTMON_END_VERSION_NAMESPACE
+} // namespace smartmon
+
+#endif // SMARTMON_WMIQUERY_H

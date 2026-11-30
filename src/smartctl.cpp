@@ -873,12 +873,13 @@ static int parse_options(int argc, char** argv, const char * & type,
                 " defined\n");
             }
             badarg = true;
+          } else {
+            ataopts.smart_selective_args.span[ataopts.smart_selective_args.num_spans].start = start;
+            ataopts.smart_selective_args.span[ataopts.smart_selective_args.num_spans].end   = stop;
+            ataopts.smart_selective_args.span[ataopts.smart_selective_args.num_spans].mode  = mode;
+            ataopts.smart_selective_args.num_spans++;
+            ataopts.smart_selftest_type = SELECTIVE_SELF_TEST;
           }
-          ataopts.smart_selective_args.span[ataopts.smart_selective_args.num_spans].start = start;
-          ataopts.smart_selective_args.span[ataopts.smart_selective_args.num_spans].end   = stop;
-          ataopts.smart_selective_args.span[ataopts.smart_selective_args.num_spans].mode  = mode;
-          ataopts.smart_selective_args.num_spans++;
-          ataopts.smart_selftest_type = SELECTIVE_SELF_TEST;
         }
       } else if (!strncmp(optarg, "scttempint", sizeof("scstempint")-1)) {
         snprintf(extraerror, sizeof(extraerror), "-t scttempint is no longer supported, use -l scttempint instead\n");
