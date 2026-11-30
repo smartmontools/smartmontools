@@ -121,6 +121,28 @@ if [ -f "$trace" ]; then
        fails=$((fails + 1)) ;;
   esac
 fi
+# GH #535: the same bridge failed with NOT READY after Windows powered the
+# disk down and worked when it did not. Both traces were recorded from real
+# hardware; their first recorded command must be identical and must be the
+# command smartctl sends, so the failure depends on the device state alone.
+notready=$datadir/samsung-990pro-4tb-asm2362-0x174c-0x2362-not-ready.trace
+awake=$datadir/samsung-990pro-4tb-asm2362-0x174c-0x2362-awake.trace
+if [ -f "$notready" ] && [ -f "$awake" ]; then
+  total=$((total + 1))
+  rec_nr=$(tr -d '\r' < "$notready" | sed -n 's/^CDB //p' | head -n 1)
+  rec_aw=$(tr -d '\r' < "$awake" | sed -n 's/^CDB //p' | head -n 1)
+  "$smartctl" "$@" -d sntasmedia -i -r scsiioctl,1 - < "$notready" > "$tmp.nr" 2>&1
+  sent=$(tr -d '\r' < "$tmp.nr" | sed -n 's/^ \[SCSI trace: \(.*\)\]$/\1/p' | head -n 1)
+  if [ -n "$rec_nr" ] && [ "$rec_nr" = "$rec_aw" ] && [ "$rec_nr" = "$sent" ]; then
+    echo "PASS: same command for NOT READY and ready bridge (#535)"
+  else
+    echo "FAIL: commands differ for NOT READY and ready bridge (#535)"
+    echo "  recorded not ready: $rec_nr"
+    echo "  recorded ready:     $rec_aw"
+    echo "  sent by smartctl:   $sent"
+    fails=$((fails + 1))
+  fi
+fi
 
 echo "$total replay tests, $fails failed"
 [ "$total" -gt 0 ] && [ "$fails" -eq 0 ]

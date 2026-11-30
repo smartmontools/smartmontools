@@ -1,0 +1,24 @@
+# Samsung SSD 990 PRO 4TB (FW 8B2QJXD7) in a Delock 42614 USB enclosure,
+# ASMedia ASM2362 USB->PCIe (NVMe) bridge 0x174c:0x2362, bcdDevice 0x0100, stock firmware (-d sntasmedia)
+# GH issue #535: first NVMe pass-through after the enclosure was idle for 15 minutes
+# (plugged in 08:46, first command 09:01, Windows 11, UAS, smartctl 7.5 r5714).
+# The bridge answers the vendor specific NVMe pass-through command 0xe6 with
+# CHECK CONDITION, sense key NOT READY, ASC/ASCQ 0x04/0x01 (LOGICAL UNIT IS IN PROCESS
+# OF BECOMING READY) after 207 seconds and returns no data. The bridge did not become
+# ready again: two more -i/-A runs over 10 minutes and a regular 1 MiB READ of the
+# disk ("device not ready") failed the same way until the enclosure was replugged.
+# Not caused by this command: after replug and another 15 minutes idle, a regular READ
+# as the very first command failed as well ("device not ready" after 282 seconds).
+# Cause: the Windows power option "Turn off hard disk after" (5 minutes). With it set
+# to never, all reads and pass-through commands after 15 minutes idle succeeded in
+# 0.1 s; with 5 minutes again (USB selective suspend off) the hang came back.
+# The expected output is the output of the real device.
+# converted from "smartctl -r scsiioctl,4" output: asmedia-asm2362-0x174c-0x2362-delock42614-990pro_20261130_090149.i-kalt.ioctl4.txt
+
+# <vendor specific>
+CDB e6 06 00 01 00 00 00 00 00 00 00 00 00 00 00 00
+ALLOC 4096
+STATUS 2
+SENSE 70 00 02 00 00 00 00 0a 00 00 00 00 04 01 00 00 00 00
+DATA 
+END
