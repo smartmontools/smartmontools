@@ -7,19 +7,14 @@ AC_INIT([smartmontools],[8.0],[smartmontools-support@listi.jpberlin.de],[],[http
 AM_INIT_AUTOMAKE([1.13 foreign subdir-objects tar-ustar])
 LT_INIT([disable_shared])
 
+# no/yes if this is a pre-release/release
+# (used by 'getversion.sh' to set 'SMARTMONTOOLS_PKG_IS_RELEASE=0/1')
+is_release=no
+
 # Version of drive database branch
 smartmontools_drivedb_version=8.0
 
-# Set by 'do_release' script, commented out when release number is bumped.
-smartmontools_release_date= # 2025-04-30
-smartmontools_release_time= # "07:42:55 UTC"
-
-if test -n "$smartmontools_release_date"; then
-  AC_DEFINE_UNQUOTED(SMARTMONTOOLS_RELEASE_DATE, "$smartmontools_release_date",    [smartmontools Release Date])
-  AC_DEFINE_UNQUOTED(SMARTMONTOOLS_RELEASE_TIME, "$smartmontools_release_time",    [smartmontools Release Time])
-fi
-
-AC_DEFINE_UNQUOTED(SMARTMONTOOLS_CONFIGURE_ARGS, "$ac_configure_args",             [smartmontools Configure Arguments])
+AC_DEFINE_UNQUOTED(SMARTMONTOOLS_CONFIGURE_ARGS, "$ac_configure_args", [smartmontools Configure Arguments])
 
 AC_CONFIG_SRCDIR([src/smartctl.cpp])
 AC_CONFIG_HEADERS([config.h])
@@ -1015,10 +1010,11 @@ AC_CONFIG_FILES([
 AC_OUTPUT
 AC_PROG_MAKE_SET
 
+pre=; test "$is_release" = "yes" || pre="pre-"
 # Note: Use `...` here as some shells do not properly parse '$(... case $x in X) ...)'
 info=`
   echo "-----------------------------------------------------------------------------"
-  echo "${PACKAGE}-${VERSION} configuration:"
+  echo "${PACKAGE} ${pre}${VERSION} configuration:"
   echo "host operating system:  $host"
   echo "C++ compiler:           $CXX"
   echo "C compiler:             $CC"

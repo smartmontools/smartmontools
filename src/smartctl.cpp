@@ -89,12 +89,7 @@ static void js_initialize(int argc, char **argv, bool verbose)
   if (ver[2] > 0)
     jref["version"][2] = ver[2];
   jref["version_info"] = SMARTMONTOOLS_GIT_VER_DESC;
-
-#ifdef SMARTMONTOOLS_RELEASE_DATE
-  jref["pre_release"] = false;
-#else
-  jref["pre_release"] = true;
-#endif
+  jref["pre_release"] = !SMARTMONTOOLS_PKG_IS_RELEASE;
 #ifdef SMARTMONTOOLS_GIT_PRE_REVS
   jref["pre_release_git_revisions"] = SMARTMONTOOLS_GIT_PRE_REVS;
 #endif
