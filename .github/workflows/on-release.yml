@@ -1,0 +1,92 @@
+name: Create smartmontools draft release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-tag:
+        description: >-
+          Existing release tag (refs/tags/TAG)
+        required: true
+        type: string
+      builds:
+        description: >-
+          Binaries to release or 'none'
+        default: >-
+          darwin windows windows-signed windows-i686
+        type: string
+      run-checks:
+        description: >-
+          Run checks if cross-compiling
+        default: 'no'
+        type: choice
+        options:
+          - 'no'
+          - 'yes'
+      release:
+        description: >-
+          Create the draft release
+        default: 'no'
+        type: choice
+        options:
+          - 'no'
+          - 'yes'
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      revision: ${{ inputs.release-tag }}
+      builds: ${{ case(inputs.builds != 'none', inputs.builds, '') }}
+      run-checks: ${{ inputs.run-checks }}
+      timeout: 60
+    secrets: inherit
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.release-tag }}
+          # The default '--depth=1' is sufficient because only 'doc/CHANGELOG.md'
+          # and the 'release-tag' are needed.
+
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          pattern: smartmontools-*
+          path: release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: smartmontools-all
+          path: release/*
+          retention-days: 1
+
+      - name: Create release notes from CHANGELOG.md
+        run: | # Join non-empty lines because GH "Releases" use simple Markdown formatting
+          set -e -o pipefail
+          sed -n '/^### /,$p' doc/CHANGELOG.md \
+          | sed -e '/^## /,$d' -e ':a;N;s/\(..*\)\n\(..*\)/\1 \2/;ta' \
+          | tee relnotes.txt
+
+      - name: Run ${{ case(inputs.release == 'yes', '', 'echo ') }}gh release create --draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: | # 'gh release create --verify-tag' requires a plain tag name instead of 'refs/tags/TAG'
+          ls -dl --full-time release/*
+          tag='${{ inputs.release-tag }}'; tag=${tag##*/}
+          version=$(sed -n 's/^.*[^.0-9]\([1-9][0-9]*.[.0-9]*\)$/\1/p' <<<"$tag")
+          echo "::notice::tag: $tag, release: $version"
+          test -n "$version" || exit 1
+          for f in $(ls release/*); do
+            [[ "$f" =~ ^release/smartmontools(-[-_0-9a-z]+)?-"$version"\.(dmg|exe|tar\.[gstxz]+|zip)$ ]] \
+            || echo "::warning::invalid filename: $f"
+          done
+          ${{ case(inputs.release == 'yes', '', 'echo ') }}gh release create \
+            "$tag" \
+            release/* \
+            --draft --verify-tag \
+            --title "Release $version" \
+            --notes-file relnotes.txt
