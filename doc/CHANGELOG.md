@@ -11,9 +11,10 @@
 Possibly reusable files have been moved from `src` to new directories `lib` and
 `include/smartmon`.
 Library symbols have been moved to `namespace smartmon`.
+Versioning is done by a nested `inline namespace v0`.
 Symbols referenced from the library but located in `smartctl` and `smartd` have been
 replaced by library hooks.
-Source code examples have been added to the new directory `lib/examples`.
+Source code examples have been added to the new directory `src/examples`.
 Work towards a more consistent and flexible API is in progress.
 
 - `smartctl -j`: the new JSON values `host_reads: {...}` and `host_writes: {...}` have been
@@ -33,15 +34,35 @@ The JSON syntax is aligned with `smartctl`.
 This lets external tools read cached health data without spawning `smartctl` for each device.
 See also `configure --with-jsonstate` below.
 
+- ATA: the debug output (`-r ataioctl`) has been enhanced to all commands.
+
+- ATA: the heuristics which decodes the raw value of the SMART temperature attribute has been
+enhanced for some seagate drives.
+
+- NVMe: `smartctl -q noserial` now also invalidates the unique id in the `SUBNQN` field
+of the _Identify Controller_ data structure.
+
 - ATA/RAID: device types `-d jmb39x*,...` and `-d jms56x,...`: limited support for NO DATA, DATA
 OUT and 48-bit ATA commands has been added.
 This enables usage of `smartctl` options like
 `-t TEST -l selftest -l scttemp -l directory -l sataphy`
 and of `smartd.conf` directives `-s REGEXP -l selftest`.
 
+- USB/ATA: device type `-d usbasm1352r`: support for _CHECK POWER MODE_ (`smartctl -n ...`)
+has been added.
+
+- USB/NVMe/SAT: the new device type options `-d sat/snt*` have been added.
+These check `-d sat` first and change to `-d snt*` on failure.
+
 - USB/NVMe/SAT: device types `-d snt*/sat`: the NVMe/SAT autodetection enabled by these options
-now also checks for nonempty NVMe identify controller data before assuming that a NVMe device is
-connected.
+now also checks for nonempty NVMe _Identify Controller_ data before assuming that a NVMe device
+is connected.
+
+- Darwin: NVMe: after _GetLogPage()_ failed, _SMARTReadData()_ is now tried to read translated
+NVMe SMART data.
+
+- Linux: the new device type `-d mpi3mr,N` to support drives behind Broadcom MPI3 RAID
+controllers (for example Dell PERC H965i or MegaRAID 96xx) has been added.
 
 - Linux: a check of runtime power management has been added for ATA, SCSI and NVMe devices.
 If the `-n standby` option or directive is specified, `/sys/.../device/power/control` and
@@ -67,6 +88,11 @@ This detects physical disks of RAID volumes if the controller uses the mptsas/mp
 It may also work with other drivers.
 For now, this experimental feature needs to be enabled with the scan option `-d sg`.
 
+- Linux: `smartd`: support for _systemd(1)_ `Type=notify-reload` has been added.
+
+- Windows: USB: detection of the _bcdDevice_ value has been added to the USB ID detection.
+This allows to distinguish USB devices of different type which use the same USB ID.
+
 - Windows installer: a GUI option and a command line flag (`/SO ...,syspath,...`) to add the
 installation directory to the System `PATH` instead of the User `PATH` has been added.
 
@@ -76,6 +102,8 @@ The shortcut for `update-smart-drivedb.ps1` now uses `-ExecutionPolicy AllSigned
 `-ExecutionPolicy Bypass`.
 
 - HDD, SSD and USB entries have been added to the drive database.
+
+- The new drive database branch `drivedb/8.0` has been created.
 
 - `update-smart-drivedb`: the expiration date of the `drivedb.h` signing key (key ID
 [721042C5](https://keyserver.ubuntu.com/pks/lookup?search=0x721042C5&fingerprint=on&op=vindex))
@@ -114,10 +142,18 @@ This could be fixed with `--with-troff-cw-font=CR`.
 Formatting with [nroff(1)](https://man7.org/linux/man-pages/man1/nroff.1.html) is not affected
 because the `CW` font is not used then.
 
+- `Makefile.am`: the compatibility has been enhanced to automake up to version 1.20.
+The minimum required version is still automake 1.13.
+
 - Reproducible builds: if `SOURCE_DATE_EPOCH` is passed to `configure`, it is now also
 exported to the environment during `make`.
 This requires that `make` supports `export` (GNU make) or `.export` (BSD make).
 `configure` prints a warning if this is not the case.
+
+- Linux: `configure`: the new option `--with-smartd-service-file` has been added to specify
+directory and filename of the smartd service file.
+The old option `--with-systemdsystemunitdir` which only specifies the directory could still
+be used but will be removed in a future version of smartmontools.
 
 ### What changed
 
@@ -126,6 +162,11 @@ reported.
 This log is mandatory but some (USB-)devices which emulate NVMe SMART/Health Information do not
 provide it.
 The decision could be overridden (only) for `smartctl` with the option `-l error,1`.
+
+- ATA: the format of the debug output (`-r ataioctl`) has changed.
+
+- `smartctl -q noserial`: ATA and NVMe WWN fields are now invalidated with `0xff` instead of
+`0x00`.
 
 - `smartd`: no longer ignores the signals `SIGINT`, `SIGQUIT`, `SIGHUP`, `SIGTERM` and
 `SIGUSR1` if ignored at startup.
@@ -143,12 +184,19 @@ or to `X.Y.0.1000` for releases.
 - `update-smart-drivedb`: no longer contains the signing key for drive database branches before
 `7.0`.
 
+- `update-smart-drivedb --install`: no longer prints the misleading text `(NOT VERIFIED)`.
+
 - The source tree has been reorganized.
 The source directory `smartmontools` has been renamed to `src`.
 See `libsmartmon` above for further changes.
 
 - `configure`: now fails if the option `--without-nvme-devicescan` is used.
 NVMe device scanning is now always enabled by default if supported.
+
+- FreeBSD: FreeBSD 14 is now the minimum required version.
+
+- FreeBSD: USB detection has been changed from the internal _libusb20_ interface to the stable
+_libusb 1.0_ API.
 
 - Windows: `configure`: `LDFLAGS=-static -Wl,--nxcompat,--tsaware` is no longer automatically
 set for MinGW-w64 builds.
@@ -157,13 +205,28 @@ The new option `--enable-static-link` is now required to build the Windows insta
 - The handling of unaligned integers in data structures has been reworked.
 Most `packed` structure attributes are no longer needed and have been removed.
 
+- Solaris/OmniOS: the implementation module has been moved from the legacy C to the C++
+interface.
+
 ### Bug fixes
+
+- SCSI: the command _READ CAPACITY(16)_ is no longer issued to CD/DVD devices.
+The 10 byte variant is used instead.
+
+- USB/NVMe: device type `-d sntjmicron`: fixed the maximum transfer size used for the _Get Log_ command.
 
 - `smartctl`: SCSI: fixed a possible stack buffer overflow via bogus result from Supported Log
 Pages request.
 
+- `smartctl`: SCSI: no longer sets bit 2 of the exit status if an optional SCSI command failed.
+
 - `smartd`: SCSI: fixed a possible stack out-of-bounds read via bogus result from Supported Log
 Pages request.
+
+- `smartd`: SCSI: fixed a possible stack out-of-bounds writes via bogus results from VPD
+requests.
+
+- `smartctl -s NAME,{on|off|ata}[,p]`: no longer accepts prefixes of `on`, `off` or `ata`.
 
 - `smartctl -c`: no longer prints bogus NVMe `Namespace Features` if no namespace is
 available.
@@ -171,6 +234,9 @@ available.
 - `smartctl -j`: no longer outputs invalid UTF-8 sequences in strings.
 
 - `smartctl --json=y`: no longer leaves some reserved YAML strings unquoted.
+
+- `smartctl -t select,...`: fixed an array out-of-bounds write if more than five test spans are
+requested.
 
 - `smartctl -l farm`: fixed null pointer dereference on unknown form factor value.
 
@@ -190,7 +256,7 @@ is not a plain filename.
 
 - More than 22 years after the first CVS commit
 ([4f7b211e3c3a](https://github.com/smartmontools/smartmontools/commit/4f7b211e3c3a))
-at [SourceForge](https://sourceforge.net/p/smartmontools/code/HEAD/tree/trunk/), the official
+at [SourceForge](https://sourceforge.net/p/smartmontools/code/6/), the official
 upstream repository has been moved to [GitHub](https://github.com/smartmontools/smartmontools).
 
 - The custom `svn2git` conversion script mapped the svn directories to git branches as follows:  
