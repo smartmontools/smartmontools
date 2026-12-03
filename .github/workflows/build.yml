@@ -370,7 +370,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y g++-mingw-w64-x86-64 g++-mingw-w64-i686 \
-            dos2unix groff man2html-base nsis
+            dos2unix groff nsis
 
       - uses: actions/download-artifact@v8
         with:
@@ -527,7 +527,7 @@ jobs:
           release: false # try to re-use official MSYS2 GHA Runner Image
           msystem: ${{ matrix.msystem }}
           install: >-
-            diffutils dos2unix groff make man2html
+            diffutils dos2unix groff make man-db
           pacboy: >-
             toolchain:p ${{ case(matrix.output == 'nsis', 'nsis:p', '') }}
 
