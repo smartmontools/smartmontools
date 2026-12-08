@@ -7295,7 +7295,7 @@ const drive_settings builtin_knowndrives[] = {
     "0x152d:0x[ab]581",  // 0xa581 (0x0210),
     "", // 0xb581 (0x4403): Unitek M.2 NVMe/SATA USB adapter
     "",
-    "-d sntjmicron/sat"
+    "-d sat/sntjmicron" // '-d sntjmicron/sat' may hang until 'NVMe Identify Controller' times out
   },
   { "USB: ; JMicron JMS583", // USB->PCIe (NVMe)
     "0x152d:0xa583",
