@@ -661,6 +661,18 @@ check-smartctl:
 	else \
 	  echo "$../lib/drivedb.h: Syntax check failed"; exit 1; \
 	fi
+# A valid address reaches device open (exit 2 here); invalid arguments exit 1.
+	@if test '$(os_man_filter)' = Linux; then \
+	  for driver in hiraid sssraid; do \
+	    for ids in 65535,65535 65536,0 0,65536; do \
+	      expected=1; if test "$$ids" = 65535,65535; then expected=2; fi; \
+	      status=0; ./smartctl -d "$$driver,$$ids" /dev/null/no-device >/dev/null || status=$$?; \
+	      if test $$status != $$expected; then \
+	        echo "-d $$driver,$$ids: expected exit $$expected, got $$status"; exit 1; \
+	      fi; \
+	    done; \
+	  done; \
+	fi
 endif
 
 check: $(check)

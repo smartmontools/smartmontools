@@ -554,6 +554,13 @@ The non-negative integer E (in the range of 0 to 8) denotes the enclosure
 and S(range 0 to 128) denotes the slot.
 Please see the \fBsmartctl\fP(8) man page for further details.
 .Sp
+.I hiraid,E,S
+\- [NEW EXPERIMENTAL SMARTD 8.0 FEATURE]
+[Linux only] the device consists of one or more SCSI/SAS, SATA or NVMe disks
+connected to a HIRAID controller.
+E and S denote the enclosure and slot, each in the range 0 to 65535.
+Please see the \fBsmartctl\fP(8) man page for further details.
+.Sp
 .\" %ENDIF OS Linux
 .I intelliprop,N[+TYPE]
 \- (deprecated and subject to remove).

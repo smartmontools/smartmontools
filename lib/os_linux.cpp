@@ -1506,7 +1506,7 @@ bool linux_megaraid_device::megadev_cmd(int cdbLen, void *cdb,
 }
 
 /////////////////////////////////////////////////////////////////////////////
-/// 3SNIC RAID support
+/// SSSRAID/HIRAID support
 
 class linux_sssraid_device
 : public /* implements */ scsi_device,
@@ -1514,7 +1514,7 @@ class linux_sssraid_device
 {
 public:
   linux_sssraid_device(smart_interface *intf, const char *name,
-    unsigned int eid, unsigned int sid);
+    unsigned int eid, unsigned int sid, const char *type);
 
   virtual bool scsi_pass_through(scsi_cmnd_io *iop) override;
 
@@ -1526,13 +1526,13 @@ private:
 };
 
 linux_sssraid_device::linux_sssraid_device(smart_interface *intf,
-  const char *dev_name, unsigned int eid, unsigned int sid)
- : smart_device(intf, dev_name, "sssraid", "sssraid"),
+  const char *dev_name, unsigned int eid, unsigned int sid, const char *type)
+ : smart_device(intf, dev_name, type, type),
    linux_smart_device(O_RDWR | O_NONBLOCK),
    m_eid(eid), m_sid(sid)
 {
-  set_info().info_name = strprintf("%s [sssraid_disk_%02d_%02d]", dev_name, eid, sid);
-  set_info().dev_type = strprintf("sssraid,%d,%d", eid, sid);
+  set_info().info_name = strprintf("%s [%s_disk_%02d_%02d]", dev_name, type, eid, sid);
+  set_info().dev_type = strprintf("%s,%d,%d", type, eid, sid);
 }
 
 bool linux_sssraid_device::scsi_pass_through(scsi_cmnd_io *iop)
@@ -1566,7 +1566,7 @@ bool linux_sssraid_device::scsi_pass_through(scsi_cmnd_io *iop)
   return r;
 }
 
-/* Issue passthrough scsi commands to sssraid controllers */
+/* Issue passthrough SCSI commands to SSSRAID/HIRAID controllers */
 bool linux_sssraid_device::scsi_cmd(scsi_cmnd_io *iop)
 {
   struct sg_io_v4 io_hdr_v4{};
@@ -2972,9 +2972,10 @@ private:
   int megasas_dcmd_cmd(int bus_no, uint32_t opcode, void *buf,
     size_t bufsize, uint8_t *mbox, size_t mboxlen, uint8_t *statusp);
   int megasas_pd_add_list(int bus_no, smart_device_list & devlist);
-  bool get_dev_sssraid(smart_device_list & devlist);
-  int sssraid_pd_add_list(int bus_no, smart_device_list & devlist);
-  int sssraid_pdlist_cmd(int bus_no, uint16_t start_idx, void *buf, size_t bufsize, uint8_t *statusp);
+  bool get_dev_sssraid(smart_device_list & devlist, const char * driver_name);
+  int sssraid_pd_add_list(int bus_no, smart_device_list & devlist, const char * driver_name);
+  int sssraid_pdlist_cmd(int bus_no, uint16_t start_idx, void *buf, size_t bufsize,
+    uint8_t *statusp, const char * driver_name);
 };
 
 std::string linux_smart_interface::get_os_version_str()
@@ -3203,14 +3204,14 @@ bool linux_smart_interface::get_dev_megasas(smart_device_list & devlist)
   return true;
 }
 
-// getting devices from 3SNIC Raid, if available
-bool linux_smart_interface::get_dev_sssraid(smart_device_list & devlist)
+// getting devices from SSSRAID/HIRAID controllers, if available
+bool linux_smart_interface::get_dev_sssraid(smart_device_list & devlist, const char * driver_name)
 {
-  /* Scanning of disks on sssraid device */
+  /* Scanning of disks on the requested RAID device */
   char line[128];
   FILE * fp = NULL;
 
-  // getting bus numbers with 3snic sas devices
+  // get bus numbers for matching RAID devices
   // we are using sysfs to get list of all scsi hosts
   DIR * dp = opendir ("/sys/class/scsi_host/");
   if (dp != NULL)
@@ -3220,21 +3221,21 @@ bool linux_smart_interface::get_dev_sssraid(smart_device_list & devlist)
       unsigned int host_no = 0;
       if (!sscanf(ep->d_name, "host%u", &host_no))
         continue;
-      /* proc_name should be sssraid */
+      /* proc_name should match the requested RAID driver */
       char sysfsdir[256];
       snprintf(sysfsdir, sizeof(sysfsdir) - 1,
         "/sys/class/scsi_host/host%u/proc_name", host_no);
       if((fp = fopen(sysfsdir, "r")) == NULL)
         continue;
-      if(fgets(line, sizeof(line), fp) != NULL && !strncmp(line,"sssraid",7)) {
-        sssraid_pd_add_list(host_no, devlist);
+      if(fgets(line, sizeof(line), fp) != NULL && !strncmp(line, driver_name, strlen(driver_name))) {
+        sssraid_pd_add_list(host_no, devlist, driver_name);
       }
       fclose(fp);
     }
     (void) closedir (dp);
   } else { /* sysfs not mounted ? */
     for(unsigned i = 0; i <=16; i++) // trying to add devices on first 16 buses
-      sssraid_pd_add_list(i, devlist);
+      sssraid_pd_add_list(i, devlist, driver_name);
   }
   return true;
 }
@@ -3246,7 +3247,7 @@ bool linux_smart_interface::scan_smart_devices(smart_device_list & devlist,
     return set_err(EINVAL, "DEVICESCAN with pattern not implemented yet");
 
   // Scan type list
-  bool by_id = false, scan_megaraid = false, scan_sssraid = false, scan_sg = false;
+  bool by_id = false, scan_megaraid = false, scan_sssraid = false, scan_hiraid = false, scan_sg = false;
   const char * type_ata = nullptr, * type_scsi = nullptr, * type_sat = nullptr;
   const char * type_nvme = nullptr;
   for (unsigned i = 0; i < types.size(); i++) {
@@ -3265,18 +3266,20 @@ bool linux_smart_interface::scan_smart_devices(smart_device_list & devlist,
       scan_megaraid = true;
     else if (!strcmp(type, "sssraid"))
       scan_sssraid = true;
+    else if (!strcmp(type, "hiraid"))
+      scan_hiraid = true;
     else if (!strcmp(type, "sg"))
       scan_sg = true;
     else
       return set_err(EINVAL,
                      "Invalid type '%s', valid arguments are:"
-                     " by-id, ata, scsi, sat, sg, nvme, megaraid, sssraid",
+                     " by-id, ata, scsi, sat, sg, nvme, megaraid, sssraid, hiraid",
                      type);
   }
   // Use default if no type specified
-  if (!(type_ata || type_scsi || type_sat || type_nvme || scan_megaraid || scan_sssraid)) {
+  if (!(type_ata || type_scsi || type_sat || type_nvme || scan_megaraid || scan_sssraid || scan_hiraid)) {
      type_ata = type_scsi = type_sat = type_nvme = "";
-     scan_megaraid = scan_sssraid = true;
+     scan_megaraid = scan_sssraid = scan_hiraid = true;
   }
 
   const char * type_scsi_sat = ((type_scsi && type_sat) ? "" // detect both
@@ -3311,7 +3314,9 @@ bool linux_smart_interface::scan_smart_devices(smart_device_list & devlist,
   if (scan_megaraid)
     get_dev_megasas(devlist);
   if (scan_sssraid)
-    get_dev_sssraid(devlist);
+    get_dev_sssraid(devlist, "sssraid");
+  if (scan_hiraid)
+    get_dev_sssraid(devlist, "hiraid");
   return true;
 }
 
@@ -3431,7 +3436,8 @@ linux_smart_interface::megasas_pd_add_list(int bus_no, smart_device_list & devli
 }
 
 int
-linux_smart_interface::sssraid_pdlist_cmd(int bus_no, uint16_t start_idx_param, void *buf, size_t bufsize, uint8_t *statusp)
+linux_smart_interface::sssraid_pdlist_cmd(int bus_no, uint16_t start_idx_param, void *buf,
+  size_t bufsize, uint8_t *statusp, const char * driver_name)
 {
   struct sg_io_v4 io_hdr_v4{};
   unsigned char sense_buff[ADM_SCSI_CDB_SENSE_MAX_LEN] = { 0 };
@@ -3468,7 +3474,7 @@ linux_smart_interface::sssraid_pdlist_cmd(int bus_no, uint16_t start_idx_param, 
 
   int fd;
   char line[128];
-  snprintf(line, sizeof(line) - 1, "/dev/bsg/sssraid%d", bus_no);
+  snprintf(line, sizeof(line) - 1, "/dev/bsg/%s%d", driver_name, bus_no);
   if ((fd = ::open(line, O_RDONLY)) < 0) {
     lib_printf("open %s error %d\n", line, fd);
     return (errno);
@@ -3492,13 +3498,15 @@ linux_smart_interface::sssraid_pdlist_cmd(int bus_no, uint16_t start_idx_param, 
 }
 
 int
-linux_smart_interface::sssraid_pd_add_list(int bus_no, smart_device_list & devlist)
+linux_smart_interface::sssraid_pd_add_list(int bus_no, smart_device_list & devlist,
+  const char * driver_name)
 {
   unsigned disk_num = 0;
   struct cmd_pdlist_entry pdlist[CMD_PDS_MAX_NUM]{};
   while (disk_num < CMD_PDS_MAX_NUM) {
     struct cmd_show_pdlist list{};
-    if (sssraid_pdlist_cmd(bus_no, disk_num, &list, sizeof(struct cmd_show_pdlist), NULL) < 0)
+    if (sssraid_pdlist_cmd(bus_no, disk_num, &list, sizeof(struct cmd_show_pdlist), NULL,
+                          driver_name) < 0)
     {
       return (-1);
     }
@@ -3516,8 +3524,9 @@ linux_smart_interface::sssraid_pd_add_list(int bus_no, smart_device_list & devli
         || pdlist[i].interface == ADM_DEVICE_TYPE_NVME))
       continue; /* non disk device found */
     char line[128];
-    snprintf(line, sizeof(line) - 1, "/dev/bsg/sssraid%d", bus_no);
-    smart_device * dev = new linux_sssraid_device(this, line, (unsigned int)pdlist[i].enc_id, (unsigned int)pdlist[i].slot_id);
+    snprintf(line, sizeof(line) - 1, "/dev/bsg/%s%d", driver_name, bus_no);
+    smart_device * dev = new linux_sssraid_device(this, line, (unsigned int)pdlist[i].enc_id,
+                                                   (unsigned int)pdlist[i].slot_id, driver_name);
     devlist.push_back(dev);
   }
   return (0);
@@ -3766,10 +3775,24 @@ smart_device * linux_smart_interface::get_custom_smart_device(const char * name,
     return new linux_megaraid_device(this, name, disknum);
   }
 
-  // SSSRAID
-  unsigned eid = -1, sid = -1;
-  if (sscanf(type, "sssraid,%u,%u", &eid, &sid) == 2) {
-    return get_sat_device("sat,auto", new linux_sssraid_device(this, name, eid, sid));
+  // SSSRAID and HIRAID share the same 16-bit enclosure and slot fields.
+  for (const char * driver : {"sssraid", "hiraid"}) {
+    size_t len = strlen(driver);
+    if (strncmp(type, driver, len) || type[len] != ',')
+      continue;
+
+    const char * arg = type + len + 1;
+    char * end;
+    long eid = strtol(arg, &end, 10);
+    if (end == arg || *end != ',' || eid < 0 || eid > UINT16_MAX)
+      return set_err_np(EINVAL, "Option '-d %s,E,S' requires an enclosure number from 0 to 65535", driver);
+
+    arg = end + 1;
+    long sid = strtol(arg, &end, 10);
+    if (end == arg || *end || sid < 0 || sid > UINT16_MAX)
+      return set_err_np(EINVAL, "Option '-d %s,E,S' requires a slot number from 0 to 65535", driver);
+
+    return get_sat_device("sat,auto", new linux_sssraid_device(this, name, eid, sid, driver));
   }
 
   //aacraid?
@@ -3786,7 +3809,7 @@ smart_device * linux_smart_interface::get_custom_smart_device(const char * name,
 
 std::string linux_smart_interface::get_valid_custom_dev_types_str()
 {
-  return "areca,N/E, 3ware,N, hpt,L/M/N, megaraid,N, aacraid,H,L,ID, sssraid,E,S"
+  return "areca,N/E, 3ware,N, hpt,L/M/N, megaraid,N, aacraid,H,L,ID, sssraid,E,S, hiraid,E,S"
 #ifdef HAVE_LINUX_CCISS_IOCTL_H
                                                                                 ", cciss,N"
 #endif
