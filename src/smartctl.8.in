@@ -765,6 +765,20 @@ Use syntax such as:
 It is possible to set RAID device name as /dev/bsg/sssraidN, where N is a
 SCSI bus number.
 .Sp
+.I hiraid,E,S
+\- [NEW EXPERIMENTAL SMARTCTL 8.0 FEATURE]
+[Linux only] selects a physical disk on a Huawei RAID controller using
+the \fBhiraid\fP driver.
+E and S denote the enclosure and slot, each in the range 0 to 65535.
+The device name is /dev/bsg/hiraidN, where N is the SCSI host number.
+Use \fBsmartctl \-\-scan \-d hiraid\fP to scan these controllers explicitly.
+For SATA disks detected via SAT, \fB\-\-scan\-open \-d hiraid\fP reports
+the device type \*(Aqsat+hiraid,E,S\*(Aq.
+The following example reads SMART data from slot 12 in enclosure 0 on
+SCSI host 2.
+.br
+\fBsmartctl \-a \-d hiraid,0,12 /dev/bsg/hiraid2\fP
+.Sp
 .\" %ENDIF OS Linux
 .I intelliprop,N[+TYPE]
 \- (deprecated and subject to remove).
