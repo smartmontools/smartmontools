@@ -2268,29 +2268,28 @@ static bool is_duplicate_dev_idinfo(const dev_config & cfg, const dev_config_vec
 }
 
 // TODO: Add '-F swapid' directive
-const bool fix_swapped_id = false;
 
 // scan to see what ata devices there are, and if they support SMART
 static int ATADeviceScan(dev_config & cfg, dev_state & state, ata_device * atadev,
                          const dev_config_vector * prev_cfgs)
 {
-  int supported=0;
-  struct ata_identify_device drive;
   const char *name = cfg.name.c_str();
-  int retid;
 
   // Device must be open
 
   // Get drive identity structure
-  if ((retid = ata_read_identity(atadev, drive, fix_swapped_id))) {
-    if (retid<0)
-      // Unable to read Identity structure
-      PrintOut(LOG_INFO,"Device: %s, not ATA, no IDENTIFY DEVICE Structure\n",name);
-    else
-      PrintOut(LOG_INFO,"Device: %s, packet devices [this device %s] not SMART capable\n",
-               name, packetdevicetype(retid-1));
+  ata_identify_device drive{};
+  int atapi_type = -1;
+  if (!ata_read_identity(atadev, drive, atapi_type)) {
+    PrintOut(LOG_INFO, "Device: %s, not ATA, no IDENTIFY DEVICE Structure\n", name);
     CloseDevice(atadev, name);
-    return 2; 
+    return 2;
+  }
+  if (atapi_type >= 0) {
+    PrintOut(LOG_INFO, "Device: %s, packet devices [this device %s] not SMART capable\n",
+             name, packetdevicetype(atapi_type));
+    CloseDevice(atadev, name);
+    return 2;
   }
 
   // Get drive identity, size and rotation rate (HDD/SSD)
@@ -2370,7 +2369,7 @@ static int ATADeviceScan(dev_config & cfg, dev_state & state, ata_device * atade
   }
 
   // see if drive supports SMART
-  supported = ata_is_smart_supported(drive);
+  int supported = ata_is_smart_supported(drive);
   if (supported!=1) {
     if (supported==0)
       // drive does NOT support SMART

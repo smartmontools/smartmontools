@@ -77,8 +77,7 @@ smart_device * nvme_or_sat_device::autodetect_open()
     release(scsidev); // 'scsidev' is now owned by 'satdev'
     // TODO: Preserve id for next ata_read_identity() call
     ata_identify_device id{};
-    // TODO: Don't retry with IDENTIFY PACKED DEVICE
-    if (!(!ata_read_identity(satdev.get(), id) && nonempty(id.model, sizeof(id.model)))) {
+    if (!(ata_read_identity(satdev.get(), id) && nonempty(id.model, sizeof(id.model)))) {
       // ATA IDENTIFY failed or is incomplete
       satdev->release(scsidev);
       attach(scsidev); // restore ownership
