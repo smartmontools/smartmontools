@@ -4,6 +4,11 @@
 dnl Process this file with autoconf to produce a configure script.
 AC_PREREQ([2.64])
 AC_INIT([smartmontools],[8.0],[smartmontools-support@listi.jpberlin.de],[],[https://www.smartmontools.org/])
+
+AC_CONFIG_AUX_DIR([.])
+AC_CONFIG_MACRO_DIR([m4])
+AC_CONFIG_SRCDIR([src/smartctl.cpp])
+
 AM_INIT_AUTOMAKE([1.13 foreign subdir-objects tar-ustar])
 LT_INIT([disable_shared])
 
@@ -16,9 +21,7 @@ smartmontools_drivedb_version=8.0
 
 AC_DEFINE_UNQUOTED(SMARTMONTOOLS_CONFIGURE_ARGS, "$ac_configure_args", [smartmontools Configure Arguments])
 
-AC_CONFIG_SRCDIR([src/smartctl.cpp])
 AC_CONFIG_HEADERS([config.h])
-AC_CONFIG_MACRO_DIR([m4])
 
 AM_MAINTAINER_MODE
 
