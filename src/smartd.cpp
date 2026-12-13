@@ -6401,14 +6401,19 @@ static bool register_devices(const dev_config_vector & conf_entries, smart_devic
 
   // Set minimum check time and factors for staggered tests
   checktime_min = 0;
+  bool checktime_always_set = true;
   unsigned factor = 0;
   for (auto & cfg : configs) {
-    if (cfg.checktime && (!checktime_min || checktime_min > cfg.checktime))
+    if (!cfg.checktime)
+      checktime_always_set = false;
+    else if (!checktime_min || checktime_min > cfg.checktime)
       checktime_min = cfg.checktime;
     if (!cfg.test_regex.empty())
       cfg.test_offset_factor = factor++;
   }
-  if (checktime_min && checktime_min > checktime)
+  // Don't include the global 'checktime' if all devices use individual 'cfg.checktime'.
+  // Otherwise bogus "System clock time adjusted to the past" messages may occur.
+  if (!checktime_always_set && checktime_min && checktime_min > checktime)
     checktime_min = checktime;
 
   init_disable_standby_check(configs);
