@@ -78,6 +78,33 @@ std::string strprintf(const char * fmt, ...)
   SMARTMON_FORMAT_PRINTF(1, 2);
 std::string vstrprintf(const char * fmt, va_list ap);
 
+/// Format like 'vsnprintf' at 'str + index'.  Always adds a terminating '\0'.
+/// Limits the output to the complete 'str' buffer to at most 'size' bytes, including the
+/// terminating '\0'.  Returns the index of the terminating '\0' or 'size' on truncation.
+size_t append_vsprintf(char * str, size_t size, size_t index, const char * fmt, va_list ap)
+  SMARTMON_FORMAT_PRINTF(4, 0);
+
+/// Format like 'snprintf' at 'str + index'.  See 'append_vsprintf' for further info.
+size_t append_sprintf(char * str, size_t size, size_t index, const char * fmt, ...)
+  SMARTMON_FORMAT_PRINTF(4, 5);
+
+/// Variant of 'append_vsprintf' for fixed sized arrays.
+template <size_t SIZE>
+SMARTMON_FORMAT_PRINTF(3, 0)
+size_t append_vsprintf(char (& str)[SIZE], size_t index, const char * fmt, va_list ap)
+  { return append_vsprintf(str, SIZE, index, fmt, ap); }
+
+/// Variant of 'append_sprintf' for fixed sized arrays.
+template <size_t SIZE>
+SMARTMON_FORMAT_PRINTF(3, 4)
+size_t append_sprintf(char (& str)[SIZE], size_t index, const char * fmt, ...)
+{
+  va_list ap; va_start(ap, fmt);
+  size_t new_index = append_vsprintf(str, SIZE, index, fmt, ap);
+  va_end(ap);
+  return new_index;
+}
+
 // Return true if STR starts with PREFIX
 inline bool str_starts_with(const char * str, const char * prefix)
   { return !strncmp(str, prefix, strlen(prefix)); }

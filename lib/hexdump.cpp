@@ -10,8 +10,8 @@
 
 #include <smartmon/hexdump.h>
 
-#include <stdio.h>
-#include <string.h>
+#include <smartmon/utility.h>
+
 #include <algorithm>
 
 namespace smartmon {
@@ -50,14 +50,12 @@ void hexdumper_base::operator()(const void * ptr, size_t size)
     m_started = true;
     if (m_options.offset_max) {
       // Set max offset length
-      int len = snprintf(line, sizeof(line), "%llx", (unsigned long long)
-                         (m_options.offset_max >= m_options.offset_min + size
-                          ? m_options.offset_max : m_options.offset_min + size));
-      if (len < 0)
-        len = 2;
+      size_t len = append_sprintf(line, 0, "%llx", (unsigned long long)
+                                  (m_options.offset_max >= m_options.offset_min + size
+                                   ? m_options.offset_max : m_options.offset_min + size));
       if (m_options.offset_max == 1 && len < 2)
         len = 2;
-      if (len > 16)
+      else if (len > 16)
         len = 16;
       m_offset_len = (uint8_t)len;
       m_append_offset = m_options.append_offset;
@@ -151,39 +149,34 @@ void hexdumper_base::operator()(const void * ptr, size_t size)
       }
 
       if (marker) {
-        if (snprintf(line, sizeof(line), "%s%.40s*%s", bol, prefix, eol) > 0)
+        if (append_sprintf(line, 0, "%s%.40s*%s", bol, prefix, eol))
           output(line);
         if (m_skip_state > 1)
           continue; // Still skipping
       }
     }
 
-    unsigned ci = 0;
-    if (bol[0] || *prefix) {
-      int len = snprintf(line, sizeof(line) - 40, "%s%.40s", bol, prefix);
-      ci += (unsigned)(len >= 0 ? len : 0);
-    }
+    size_t ci = 0;
+    if (bol[0] || *prefix)
+      ci = append_sprintf(line, ci, "%s%.40s", bol, prefix);
 
     if (m_offset_len && (sz || m_append_offset)) {
       // Output offset
-      int len = snprintf(line + ci, sizeof(line) - ci - 2 - 4, "%0*llx%s", (int)m_offset_len,
-                         (unsigned long long)(m_options.offset_min + m_offset), (sz ? "  " : eol));
+      ci = append_sprintf(line, ci, "%0*llx%s", (int)m_offset_len,
+                          (unsigned long long)(m_options.offset_min + m_offset), (sz ? "  " : eol));
       if (!sz) {
         output(line);
         m_append_offset = false;
         break;
       }
-      ci += (unsigned)(len >= 0 ? len : 0);
     }
 
     // Output 16 bytes in hex
     unsigned bi;
-    for (bi = 0; bi < sz && ci + 4 + 4 < sizeof(line); bi++) {
-      int len = snprintf(line + ci, sizeof(line) - ci, "%s%02x",
-                         (bi == 0 ? "" : ((m_options.hex_2_columns && bi == 8) ? "  " : " ")),
-                         block[bi]                                                            );
-      ci += (unsigned)(len >= 0 ? len : 0);
-    }
+    for (bi = 0; bi < sz; bi++)
+      ci = append_sprintf(line, ci, "%s%02x",
+                          (bi == 0 ? "" : ((m_options.hex_2_columns && bi == 8) ? "  " : " ")),
+                          block[bi]                                                            );
 
     if (m_options.add_ascii) {
       // Fill gap
@@ -201,7 +194,7 @@ void hexdumper_base::operator()(const void * ptr, size_t size)
       line[ci++] = '|';
     }
 
-    snprintf(line + ci, sizeof(line) - ci, "%s", eol);
+    append_sprintf(line, ci, "%s", eol);
     output(line);
     m_offset += sz;
   }

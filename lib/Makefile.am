@@ -52,6 +52,7 @@ noinst_LTLIBRARIES = libsmartmon.la
 endif
 
 libsmartmon_la_SOURCES = \
+        append_sprintf.cpp \
         atacmdnames.cpp \
         atacmds.cpp \
         dev_ata_cmd_set.cpp \

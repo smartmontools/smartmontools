@@ -51,6 +51,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\..\lib\append_sprintf.cpp" />
     <ClCompile Include="..\..\..\lib\atacmdnames.cpp" />
     <ClCompile Include="..\..\..\lib\atacmds.cpp" />
     <ClCompile Include="..\..\..\lib\cciss.cpp">
