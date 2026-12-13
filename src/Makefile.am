@@ -492,19 +492,12 @@ update-smart-drivedb.1m: update-smart-drivedb.8
 	@$(SOLARIS_MAN_FILTER) < update-smart-drivedb.8 > $@
 
 
-# Convert man pages into .html, .pdf and .txt
-MAN2HTML = man2html
-#MAN2HTML = groff -man -Thtml
+# Convert man pages into .html and .pdf
+MAN2HTML = man -Thtml -l
 MAN2PDF = man -Tpdf -l
-#MAN2PDF = groff -man -Tpdf
 
-# Remove HTTP header and timestamp and fix links in man2html output
-FIXHTML = sed -e '1s,^Content-type.*,,' \
-              -e 's,<A HREF="[^"]*/man2html?\([1-8]\)+\(smart[cd][.a-z]*\)">,<A HREF="\2.\1.html">,g' \
-              -e 's,<A HREF="[^"]*/man2html">,<A HREF=".">,g' \
-              -e 's,<A HREF="[^"]*/man2html?[^"]*">\([^<]*\)</A>,\1,g' \
-              -e 's,<A HREF="mailto:[^s][^m][^a][^"]*">\([^<]*\)</A>,\1,g' \
-              -e '/^Time: [012][0-9]:[0-5][0-9]:[0-5][0-9] [^<]*$$/d'
+# Remove timestamp from HTML output
+FIXHTML = sed 's/<!--\([^:>]*\):[^>]* [012][0-9]:[0-5][0-9]:[0-5][0-9] [^>]*-->/<!--\1: removed -->/'
 
 phony += htmlman pdfman
 

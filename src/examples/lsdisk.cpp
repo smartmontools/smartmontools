@@ -43,8 +43,8 @@ static int dev_error(const smartmon::smart_device * dev, const char * msg)
 static int identify(smartmon::ata_device * dev)
 {
   smartmon::ata_identify_device id{};
-  int atapi = smartmon::ata_read_identity(dev, id);
-  if (atapi < 0)
+  int atapi_type = -1;
+  if (!smartmon::ata_read_identity(dev, id, atapi_type))
     return dev_error(dev, "ata_read_identity() failed");
 
   smartmon::ata_size_info sizes;
@@ -56,7 +56,7 @@ static int identify(smartmon::ata_device * dev)
   char md[40 + 1], fw[8 + 1], sn[20 + 1];
   std::printf("%s -d %s [ATA%s]: \"%s\", FW:\"%s\", S/N:\"%s\"%s%s\n",
     dev->get_info_name(), dev->get_dev_type(),
-    (!atapi ? "" : "PI"),
+    (atapi_type < 0 ? "" : "PI"),
     smartmon::format_char_array(md, id.model),
     smartmon::format_char_array(fw, id.fw_rev),
     smartmon::format_char_array(sn, id.serial_no),

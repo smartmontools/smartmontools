@@ -3677,13 +3677,12 @@ int ataPrintMain (ata_device * device, const ata_print_options & options)
 
   // Start by getting Drive ID information.  We need this, to know if SMART is supported.
   int returnval = 0;
-  ata_identify_device drive; memset(&drive, 0, sizeof(drive));
+  ata_identify_device drive{};
 
   device->clear_err();
-  int retid = ata_read_identity(device, drive, options.fix_swapped_id);
-  if (retid < 0) {
-    pout("Read Device Identity failed: %s\n\n",
-         (device->get_errno() ? device->get_errmsg() : "Unknown error"));
+  int atapi_type = -1;
+  if (!ata_read_identity(device, drive, atapi_type)) {
+    pout("Read Device Identity failed: %s\n\n", device->get_errmsg());
     pout("If this is a USB connected device, look at the various "
          "--device=TYPE variants\n");
     failuretest(MANDATORY_CMD, returnval|=FAILID);
@@ -3692,6 +3691,10 @@ int ataPrintMain (ata_device * device, const ata_print_options & options)
     pout("Read Device Identity failed: empty IDENTIFY data\n\n");
     failuretest(MANDATORY_CMD, returnval|=FAILID);
   }
+
+  if (options.fix_swapped_id)
+    // Fix already swapped serial_no, fw_rev and model
+    ata_byteswap_id_strings_inplace(drive, false /* !all */);
 
   // If requested, show which presets would be used for this drive and exit.
   if (options.show_presets) {
@@ -3737,9 +3740,9 @@ int ataPrintMain (ata_device * device, const ata_print_options & options)
   if (need_smart_support || options.drive_info) {
 
     // Packet device ?
-    if (retid > 0) {
+    if (atapi_type >= 0) {
       pout("SMART support is: Unavailable - Packet Interface Devices [this device: %s] don't support ATA SMART\n",
-           packetdevicetype(retid-1));
+           packetdevicetype(atapi_type));
     }
     else {
       // Disk device: SMART supported and enabled ?

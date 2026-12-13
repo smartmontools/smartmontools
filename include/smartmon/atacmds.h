@@ -224,9 +224,33 @@ void ata_print_debug_info(const ata_cmd_in & in, const ata_cmd_out & out,
                           const smart_device::error_info & err, bool dump,
                           long long duration_usec);
 
-// Get information from drive
-int ata_read_identity(ata_device * device, ata_identify_device & id,
-                      bool fix_swapped_id = false);
+/// Read ATA IDENTIFY info from an ATA device. Returns false on error.
+bool ata_read_identity(ata_device * device, ata_identify_device & id);
+
+/// Read ATA IDENTIFY info from an ATAPI (PACKED) device. Returns false on error.
+bool ata_read_atapi_identity(ata_device * device, ata_identify_device & id);
+
+/// Read ATA IDENTIFY info for an ATA or an ATAPI (PACKED) device.
+/// Returns the ATAPI device type in 'atapi_type' or -1 for ATA devices.
+/// Returns false on error.
+bool ata_read_identity(ata_device * device, ata_identify_device & id, int & atapi_type);
+
+/// Return true if ATA IDENTIFY word 0 contains a CompactFlash Signature.
+constexpr bool ata_is_compact_flash_signature(uint16_t general_config /* word 0 */)
+{
+  // Section 6.2.1.6 of CF+ and CompactFlash Specification Revision 4.0, May 24, 2006.
+  return (   general_config == 0x848a   // Regular signature (bits 15:14 indicate ATAPI)
+          || general_config == 0x044a   // Alternative: bit 15 indicates ATA, retired bits set
+          || general_config == 0x0040); // Alternative: bit 15 indicates ATA, retired bits cleared
+}
+
+/// Return ATAPI device type from ATA IDENTIFY word 0 or -1 on error.
+constexpr int ata_get_atapi_device_type(uint16_t general_config /* word 0 */)
+{
+  // Sections 7.16.7 and 7.17.6 of T13/1699-D (ATA8-ACS) Revision 6a, September 6, 2008.
+  return ((general_config & 0xc000) == 0x8000   // Bits 14:15 = 0b0.: ATA, 0b10: ATAPI, 0b11: reserved
+          ? (general_config >> 8) & 0x1f : -1); // Bits 12:8 = ATAPI device type
+}
 
 int ata_check_power_mode(ata_device * device);
 

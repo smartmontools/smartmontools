@@ -89,12 +89,7 @@ static void js_initialize(int argc, char **argv, bool verbose)
   if (ver[2] > 0)
     jref["version"][2] = ver[2];
   jref["version_info"] = SMARTMONTOOLS_GIT_VER_DESC;
-
-#ifdef SMARTMONTOOLS_RELEASE_DATE
-  jref["pre_release"] = false;
-#else
-  jref["pre_release"] = true;
-#endif
+  jref["pre_release"] = !SMARTMONTOOLS_PKG_IS_RELEASE;
 #ifdef SMARTMONTOOLS_GIT_PRE_REVS
   jref["pre_release_git_revisions"] = SMARTMONTOOLS_GIT_PRE_REVS;
 #endif
@@ -986,22 +981,19 @@ static int parse_options(int argc, char** argv, const char * & type,
           bool ata = false;
           bool persistent = false;
 
-          if (n2 > 0) {
-            int len2 = strlen(optarg + n2);
-            char * tmp = strstr(optarg+n2, ",p");
-            // handle ",p" in persistent options like: wcache-sct,[ata|on|off],p
-            if (tmp && (strlen(tmp) == 2)) {
+          char on_off[3+1]; int n4 = -1, n5 = -1;
+          if (   n2 > 0
+              && sscanf(optarg + n2, "%3[afnot]%n,p%n", on_off, &n4, &n5) == 1
+              && (n2 + n4 == len || n2 + n5 == len)                           ) {
+            on  = !strcmp(on_off, "on");
+            off = !strcmp(on_off, "off");
+            ata = !strcmp(on_off, "ata");
+            if (n5 > 0) {
               persistent = true;
-              len2 = strlen(optarg+n2) - 2;
-
               // the ,p option only works for set of SCT Feature Control command
-              if (strcmp(name, "wcache-sct") != 0 &&
-                  strcmp(name, "wcreorder") != 0)
+              if (!(!strcmp(name, "wcache-sct") || !strcmp(name, "wcreorder")))
                 badarg = true;
             }
-            on  = !strncmp(optarg+n2, "on", len2);
-            off = !strncmp(optarg+n2, "off", len2);
-            ata = !strncmp(optarg+n2, "ata", len2);
           }
           if (n3 != len)
             val = ~0U;

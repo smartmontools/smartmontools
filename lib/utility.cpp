@@ -166,14 +166,14 @@ std::string format_version_info(const char * prog_name, const char * os_version,
     "version 2, or (at your option) any later version.\n"
     "See https://www.gnu.org for further details.\n"
     "\n"
-    "smartmontools release " SMARTMONTOOLS_GIT_VER_DESC
-#ifdef SMARTMONTOOLS_RELEASE_DATE
-      " dated " SMARTMONTOOLS_RELEASE_DATE " at " SMARTMONTOOLS_RELEASE_TIME
+    "smartmontools " SMARTMONTOOLS_PKG_VER
+#if !SMARTMONTOOLS_PKG_IS_RELEASE
+                                         " (pre-release)"
 #endif
-      "\n"
+                                                        "\n"
 #ifdef SMARTMONTOOLS_GIT_REV
-    "smartmontools git revision " SMARTMONTOOLS_GIT_REV
-      " dated " SMARTMONTOOLS_GIT_REV_DATE " at " SMARTMONTOOLS_GIT_REV_TIME "\n"
+    "smartmontools git revision " SMARTMONTOOLS_GIT_REV " " SMARTMONTOOLS_GIT_REV_DATE
+      " " SMARTMONTOOLS_GIT_REV_TIME " +0000\n"
 #else
     "smartmontools git revision is unknown\n"
 #endif

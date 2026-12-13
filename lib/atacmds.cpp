@@ -569,75 +569,77 @@ bool ata_set_features(ata_device * device, uint8_t features, uint8_t sector_coun
   return ata_pass_through(device, in);
 }
 
-// Reads current Device Identity info (512 bytes) into ID.  Returns 0
-// if all OK.  Returns -1 if no ATA Device identity can be
-// established.  Returns >0 if Device is ATA Packet Device (not SMART
-// capable).  The value of the integer helps identify the type of
-// Packet device, which is useful so that the user can connect the
-// formal device number with whatever object is inside their computer.
-int ata_read_identity(ata_device * device, ata_identify_device & id,
-                      bool fix_swapped_id /* = false */)
+static bool ata_read_identity(ata_device * device, ata_identify_device & id, int mode,
+  int * atapi_type)
 {
-  // See if device responds either to IDENTIFY DEVICE or IDENTIFY
-  // PACKET DEVICE
-  bool packet = false;
-  ata_cmd_in in{ATA_IDENTIFY_DEVICE};
-  in.set_data_in(&id, 1);
-  if (!ata_pass_through(device, in)) {
-    smart_device::error_info err = device->get_err();
-
-    in.in_regs.command = ATA_IDENTIFY_PACKET_DEVICE;
-    if (!ata_pass_through(device, in)) {
-      device->set_err(err);
-      return -1;
+  smart_device::error_info orig_err = device->get_err();
+  smart_device::error_info ata_err;
+  bool retry = false;
+  for (;;) {
+    id = {};
+    ata_cmd_in in{
+      (uint8_t)(!(mode == 1 || retry) ? ATA_IDENTIFY_DEVICE : ATA_IDENTIFY_PACKET_DEVICE)
+    };
+    in.set_data_in(&id, 1);
+    if (ata_pass_through(device, in)) {
+      if (retry)
+        device->set_err(orig_err);
+      break;
     }
-    packet = true;
+
+    if (mode != 2)
+      // No retry
+      return false;
+    if (retry)
+      // Both failed
+      return device->set_err(ata_err);
+
+    // Retry with IDENTIFY PACKET DEVICE
+    ata_err = device->get_err();
+    retry = true;
   }
 
-  if (fix_swapped_id)
-    // Fix already swapped serial_no, fw_rev and model
-    ata_byteswap_id_strings_inplace(id, false /* !all */);
-
-  // If there is a checksum there, validate it
-  const uint8_t * rawbyte = reinterpret_cast<const uint8_t *>(&id);
-  if (rawbyte[512-2] == 0xa5 && ata_checksum(rawbyte))
+  // Validate optional checksum
+  if (id.signature == 0xa5 && ata_checksum(&id))
     checksumwarning("Drive Identity Structure");
 
   // Byteswap strings always
   ata_byteswap_id_strings_inplace(id);
   // if machine is big-endian, swap byte order as needed
   ata_if_be_byteswap_inplace(id);
-  
-  // AT Attachment 8 - ATA/ATAPI Command Set (ATA8-ACS)
-  // T13/1699-D Revision 6a (Final Draft), September 6, 2008.
-  // Sections 7.16.7 and 7.17.6:
-  //
-  // Word 0 of IDENTIFY DEVICE data:
-  // Bit 15 = 0 : ATA device
-  //
-  // Word 0 of IDENTIFY PACKET DEVICE data:
-  // Bits 15:14 = 10b : ATAPI device
-  // Bits 15:14 = 11b : Reserved
-  // Bits 12:8        : Device type (SPC-4, e.g 0x05 = CD/DVD)
 
-  // CF+ and CompactFlash Specification Revision 4.0, May 24, 2006.
-  // Section 6.2.1.6:
-  //
-  // Word 0 of IDENTIFY DEVICE data:
-  // 848Ah = Signature for CompactFlash Storage Card
-  // 044Ah = Alternate value turns on ATA device while preserving all retired bits
-  // 0040h = Alternate value turns on ATA device while zeroing all retired bits
+  // Check reported device type
+  int type = -1;
+  if (!(mode == 1 || retry)) { // ATA
+    // Bit 15 = 0 indicates ATA but a valid Compact Flash Signature may set this bit
+    if (!(!(id.general_config & 0x8000) || ata_is_compact_flash_signature(id.general_config)))
+      return device->set_err(EIO, "ATA IDENTIFY DEVICE: invalid word 0: 0x%04x", id.general_config);
+  }
+  else { // ATAPI
+    type = ata_get_atapi_device_type(id.general_config);
+    if (type < 0)
+      return device->set_err(EIO, "ATA IDENTIFY PACKET DEVICE: invalid word 0: 0x%04x",
+        id.general_config);
+  }
 
-  // Assume ATA if IDENTIFY DEVICE returns CompactFlash Signature
-  if (!packet && id.general_config == 0x848a)
-    return 0;
+  if (atapi_type)
+    *atapi_type = type;
+  return true;
+}
 
-  // If this is a PACKET DEVICE, return device type
-  if (id.general_config & 0x8000)
-    return 1 + ((id.general_config >> 8) & 0x1f);
-  
-  // Not a PACKET DEVICE
-  return 0;
+bool ata_read_identity(ata_device * device, ata_identify_device & id)
+{
+  return ata_read_identity(device, id, 0 /* ATA only */, nullptr);
+}
+
+bool ata_read_atapi_identity(ata_device * device, ata_identify_device & id)
+{
+  return ata_read_identity(device, id, 1 /* ATAPI only */, nullptr);
+}
+
+bool ata_read_identity(ata_device * device, ata_identify_device & id, int & atapi_type)
+{
+  return ata_read_identity(device, id, 2 /* ATA, ATAPI */, &atapi_type);
 }
 
 // Get World Wide Name (WWN) fields.
