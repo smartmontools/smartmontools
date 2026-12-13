@@ -26,6 +26,20 @@ constexpr uint32_t nvme_broadcast_nsid = 0xffffffffU;
 // Print NVMe debug messages?
 extern unsigned char nvme_debugmode;
 
+/// Call NVMe pass-through and print debug info if requested.
+bool nvme_pass_through(nvme_device * device, const nvme_cmd_in & in, nvme_cmd_out & out);
+
+/// Call NVMe pass-through and print debug info if requested.
+/// Variant without output parameters.
+bool nvme_pass_through(nvme_device * device, const nvme_cmd_in & in);
+
+/// Print debug information for NVMe pass-through input.
+void nvme_print_debug_info(const nvme_cmd_in & in, const char * devname, bool dump);
+
+/// Print debug information for NVMe pass-through output.
+void nvme_print_debug_info(const nvme_cmd_in & in, nvme_cmd_out & out,
+  const smart_device::error_info & err, bool dump, long long duration_usec);
+
 // Read NVMe Identify Controller data structure.
 bool nvme_read_id_ctrl(nvme_device * device, nvme_id_ctrl & id_ctrl);
 
@@ -50,6 +64,11 @@ bool nvme_read_self_test_log(nvme_device * device, uint32_t nsid,
 
 // Start Self-test
 bool nvme_self_test(nvme_device * device, uint8_t stc, uint32_t nsid);
+
+/// Return name of NVMe command specified by 'opcode' and 'cdw10'.
+/// Returns value of 'unknown' if unknown.
+const char * nvme_get_command_name(uint8_t opcode, uint32_t cdw10,
+  const char * unknown = nullptr);
 
 // Return true if NVMe status indicates an error.
 constexpr bool nvme_status_is_error(uint16_t status)

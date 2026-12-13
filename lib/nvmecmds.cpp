@@ -41,28 +41,68 @@ static void invalidate_subnqn(char (& subnqn)[256])
     memset(subnqn + i, 'X', sizeof(subnqn) - 1 - i);
 }
 
-// Call NVMe pass-through and print debug info if requested.
-static bool nvme_pass_through(nvme_device * device, const nvme_cmd_in & in,
-  nvme_cmd_out & out)
+void nvme_print_debug_info(const nvme_cmd_in & in, const char * devname, bool dump)
 {
-  if (nvme_debugmode) {
-    lib_printf(" [NVMe call: opcode=0x%02x, size=0x%04x, nsid=0x%08x, cdw10=0x%08x",
-      in.opcode, in.size, in.nsid, in.cdw10);
-    if (in.cdw11 || in.cdw12 || in.cdw13 || in.cdw14 || in.cdw15)
-      lib_printf(",\n  cdw1x=0x%08x, 0x%08x, 0x%08x, 0x%08x, 0x%08x",
-        in.cdw11, in.cdw12, in.cdw13, in.cdw14, in.cdw15);
-    lib_printf("]\n");
-  }
+  lib_printf(" [NVMe call: device='%s', command='%s', size=0x%04x,\n"
+             "  opcode=0x%02x, nsid=0x%08x, cdw10=0x%08x",
+    devname, nvme_get_command_name(in.opcode, in.cdw10, "*Unknown*"), in.size,
+    in.opcode, in.nsid, in.cdw10);
+  if (in.cdw11 || in.cdw12 || in.cdw13 || in.cdw14 || in.cdw15)
+    lib_printf(",\n  cdw1x=0x%08x, 0x%08x, 0x%08x, 0x%08x, 0x%08x",
+      in.cdw11, in.cdw12, in.cdw13, in.cdw14, in.cdw15);
 
-  auto start_usec = (nvme_debugmode ? get_timer_usec() : -1);
+  if (dump && in.direction() == nvme_cmd_in::data_out) {
+    lib_printf("\n");
+    hexdump_options opts{hexdump_options::canonical};
+    opts.prefix = "  ";
+    opts.offset_max = 1;
+    hexdump([](const char * str){lib_printf("%s", str);}, in.buffer, in.size, opts);
+    lib_printf(" ");
+  }
+  lib_printf("]\n");
+}
+
+void nvme_print_debug_info(const nvme_cmd_in & in, nvme_cmd_out & out,
+  const smart_device::error_info & err, bool dump, long long duration_usec)
+{
+  if (duration_usec > 0)
+    lib_printf(" [Duration: %.6fs]\n", duration_usec / 1000000.0);
+
+  if (err.no) {
+    lib_printf(" [NVMe call failed: ");
+    if (out.status_valid)
+      lib_printf("NVMe Status=0x%04x", out.status);
+    else
+      lib_printf("%s", err.msg.c_str());
+  }
+  else {
+    lib_printf(" [NVMe call succeeded: result=0x%08x", out.result);
+    if (dump && in.direction() == nvme_cmd_in::data_in) {
+      lib_printf("\n");
+      hexdump_options opts{hexdump_options::canonical};
+      opts.prefix = "  ";
+      opts.offset_max = 1;
+      hexdump([](const char * str){lib_printf("%s", str);}, in.buffer, in.size, opts);
+      lib_printf(" ");
+    }
+  }
+  lib_printf("]\n");
+}
+
+// Call NVMe pass-through and print debug info if requested.
+bool nvme_pass_through(nvme_device * device, const nvme_cmd_in & in, nvme_cmd_out & out)
+{
+  if (nvme_debugmode)
+    nvme_print_debug_info(in, device->get_info_name(), (nvme_debugmode > 1));
+
+  long long start_usec = (nvme_debugmode ? get_timer_usec() : -1);
 
   bool ok = device->nvme_pass_through(in, out);
 
-  if (start_usec >= 0) {
-    auto duration_usec = get_timer_usec() - start_usec;
-    if (duration_usec > 0)
-      lib_printf(" [Duration: %.6fs]\n", duration_usec / 1000000.0);
-  }
+  long long duration_usec = (start_usec >= 0 ? get_timer_usec() - start_usec : -1);
+
+  if (!ok && !(device->get_errno() && *device->get_errmsg()))
+    device->set_err(EIO, "Missing error information");
 
   if (dont_print_serial_number && ok && in.opcode == nvme_admin_identify) {
     if (in.cdw10 == 0x01 && in.size >= sizeof(nvme_id_ctrl)) {
@@ -78,34 +118,15 @@ static bool nvme_pass_through(nvme_device * device, const nvme_cmd_in & in,
     }
   }
 
-  if (nvme_debugmode) {
-    if (!ok) {
-      lib_printf(" [NVMe call failed: ");
-      if (out.status_valid)
-        lib_printf("NVMe Status=0x%04x", out.status);
-      else
-        lib_printf("%s", device->get_errmsg());
-    }
-    else {
-      lib_printf(" [NVMe call succeeded: result=0x%08x", out.result);
-      if (nvme_debugmode > 1 && in.direction() == nvme_cmd_in::data_in) {
-        lib_printf("\n");
-        hexdump_options opts{hexdump_options::canonical};
-        opts.prefix = "  ";
-        opts.offset_max = 1;
-        hexdump([](const char * str){lib_printf("%s", str);}, in.buffer, in.size, opts);
-        lib_printf(" ");
-      }
-    }
-    lib_printf("]\n");
-  }
-
+  if (nvme_debugmode)
+    nvme_print_debug_info(in, out, (!ok ? device->get_err() : smart_device::error_info{}),
+      (nvme_debugmode > 1), duration_usec);
   return ok;
 }
 
 // Call NVMe pass-through and print debug info if requested.
-// Version without output parameters.
-static bool nvme_pass_through(nvme_device * device, const nvme_cmd_in & in)
+// Variant without output parameters.
+bool nvme_pass_through(nvme_device * device, const nvme_cmd_in & in)
 {
   nvme_cmd_out out;
   return nvme_pass_through(device, in, out);
@@ -224,6 +245,22 @@ bool nvme_self_test(nvme_device * device, uint8_t stc, uint32_t nsid)
   in.nsid = nsid;
   in.cdw10 = stc;
   return nvme_pass_through(device, in);
+}
+
+const char * nvme_get_command_name(uint8_t opcode, uint32_t cdw10,
+  const char * unknown /* = nullptr */)
+{
+  switch (opcode) {
+    case nvme_admin_get_log_page:  return "Get Log Page";
+    case nvme_admin_identify:
+      switch (cdw10) {
+        case 0x00000000:           return "Identify Namespace";
+        case 0x00000001:           return "Identify Controller";
+        default:                   return "Identify";
+      }
+    case nvme_admin_dev_self_test: return "Device Self-test";
+    default:                       return unknown;
+  }
 }
 
 // Return flagged error message for NVMe status SCT/SC fields or nullptr if unknown.
