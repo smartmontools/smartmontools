@@ -202,9 +202,10 @@ bool parsed_ata_device::open()
         if (!(state == 0 || state == 2)) {
           errmsg = "Missing REPORT-IOCTL result"; break;
         }
-        if (++i >= max_num_commands) {
+        if (i + 1 >= max_num_commands) {
           errmsg = "Too many ATA commands"; break;
         }
+        ++i;
         m_command_table[i].command = (smart_command_set)nc;
         m_command_table[i].select = matchtoi(line, match[5], 0); // "InputParameter=%d"
         state = 1;
