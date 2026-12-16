@@ -243,6 +243,10 @@ requested.
 - `smartctl -l farm`: fixed the output format of the fields `ATA Security State` and
 `ATA Features Supported`.
 
+- `smartctl -l farm`: SCSI: fixed the FARM log signature check, the missing
+data of the last parameter, and possible out-of-bounds writes via unknown
+parameter codes or oversized parameter lengths.
+
 - `smartctl -l farm`: SCSI: no longer suggests to use `-a` or `-x`.
 
 - `smartd`: fixed the syntax of NVMe self-test related log messages.
