@@ -17,6 +17,26 @@ replaced by library hooks.
 Source code examples have been added to the new directory `src/examples`.
 Work towards a more consistent and flexible API is in progress.
 
+- `smartctl -A`, `-x`: SanDisk Extreme Portable SSD (USB 0x0781:0x55dd): controller, NAND,
+board and lifetime temperatures and host reads and writes are reported from the vendor specific log pages
+0x30 and 0x32 (JSON: `sandisk_vendor_log: {...}`).
+The controller temperature replaces the invalid value from the IE mode page.
+The SCSI vendor is now also read without `-i`, so the Seagate cache and factory
+log pages of Seagate and Hitachi SCSI drives are also printed with `-A` alone.
+
+- `smartctl -r scsiioctl,4`: data transfers of the operating system pass-through
+layer are printed completely instead of only the first 256 bytes.
+Data-out is printed after its CDB instead of before.
+The Linux SG_IO pass-through (`/dev/sdX`) still prints no CDB bytes and no data of SAT or
+NVMe tunnel commands.
+
+- `smartctl -d scsi|sat...|snt...|usb... -`: a recorded SCSI command trace can be replayed from stdin.
+This simulates a SCSI device or USB bridge without the hardware.
+`make check` now runs unit tests and compares the replayed output of recorded devices
+with the output of the real device.
+Some synthetic traces check corner cases of the SanDisk vendor log pages.
+Some replays are also compared in the line based JSON format (`--json=g`).
+
 - `smartctl -j`: the new JSON values `host_reads: {...}` and `host_writes: {...}` have been
 added for ATA and NVMe.
 
@@ -202,6 +222,16 @@ _libusb 1.0_ API.
 set for MinGW-w64 builds.
 The new option `--enable-static-link` is now required to build the Windows installer.
 
+- USB/NVMe: device types `-d sntasmedia` and `-d sntjmicron`: NVMe Get Log Page transfers are
+limited to 512 bytes.
+The Error Information log is truncated to 8 and the Self-test log to 18 entries, other logs
+larger than 512 bytes are rejected.
+Longer transfers caused device resets or returned zeros beyond 512 bytes.
+Each `-T permissive` option overrides the limit for one transfer.
+With `-d sntasmedia`, Get Log Page transfers shorter than 512 bytes (e.g. `-l error,1`) are
+read into a 512-byte buffer because the bridges return 512 bytes; the overrun made the
+bridge hang until it was reset.
+
 - The handling of unaligned integers in data structures has been reworked.
 Most `packed` structure attributes are no longer needed and have been removed.
 
@@ -234,6 +264,9 @@ available.
 - `smartctl -j`: no longer outputs invalid UTF-8 sequences in strings.
 
 - `smartctl --json=y`: no longer leaves some reserved YAML strings unquoted.
+
+- NVMe: big endian: the Thermal Management Temperature transition counts and total times of the
+SMART/Health Information log are no longer byte swapped.
 
 - `smartctl -t select,...`: fixed an array out-of-bounds write if more than five test spans are
 requested.
