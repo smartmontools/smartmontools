@@ -30,7 +30,7 @@ Data-out is printed after its CDB instead of before.
 The Linux SG_IO pass-through (`/dev/sdX`) still prints no CDB bytes and no data of SAT or
 NVMe tunnel commands.
 
-- `smartctl -d scsi|sat...|snt... -`: a recorded SCSI command trace can be replayed from stdin.
+- `smartctl -d scsi|sat...|snt...|usb... -`: a recorded SCSI command trace can be replayed from stdin.
 This simulates a SCSI device or USB bridge without the hardware.
 `make check` now runs unit tests and compares the replayed output of recorded devices
 with the output of the real device.

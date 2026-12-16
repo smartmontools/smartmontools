@@ -923,8 +923,9 @@ Then \fBsmartctl\fP internally simulates an ATA device with the same
 behaviour.
 .Sp
 [NEW EXPERIMENTAL SMARTCTL FEATURE]
-If \*(Aq\-d scsi\*(Aq, \*(Aq\-d sat...\*(Aq or \*(Aq\-d snt...\*(Aq is
-specified together with \*(Aq\-\*(Aq as device path, \fBsmartctl\fP reads a
+If \*(Aq\-d scsi\*(Aq, \*(Aq\-d sat...\*(Aq, \*(Aq\-d snt...\*(Aq or
+\*(Aq\-d usb...\*(Aq is specified together with \*(Aq\-\*(Aq as device path,
+\fBsmartctl\fP reads a
 SCSI command trace from stdin and simulates a SCSI device (or USB bridge)
 which returns the recorded responses.
 Each command of the trace is a block of lines \*(AqCDB\*(Aq, \*(AqALLOC\*(Aq,

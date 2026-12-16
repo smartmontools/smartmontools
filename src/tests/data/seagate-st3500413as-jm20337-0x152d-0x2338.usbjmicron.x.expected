@@ -1,0 +1,383 @@
+
+=== START OF INFORMATION SECTION ===
+Model Family:     Seagate Barracuda 7200.12
+Device Model:     ST3500413AS
+Serial Number:    Z2APHCEB
+LU WWN Device Id: 5 000c50 040359bf5
+Firmware Version: JC45
+User Capacity:    500,107,862,016 bytes [500 GB]
+Sector Size:      512 bytes logical/physical
+Rotation Rate:    7200 rpm
+Device is:        In smartctl database
+ATA Version is:   ATA8-ACS T13/1699-D revision 4
+SATA Version is:  SATA 3.0, 6.0 Gb/s (current: 1.5 Gb/s)
+SMART support is: Available - device has SMART capability.
+SMART support is: Enabled
+AAM feature is:   Disabled
+APM feature is:   Unavailable
+Rd look-ahead is: Enabled
+Write cache is:   Enabled
+DSN feature is:   Unavailable
+ATA Security is:  Disabled, NOT FROZEN [SEC1]
+
+=== START OF READ SMART DATA SECTION ===
+SMART overall-health self-assessment test result: PASSED
+
+General SMART Values:
+Offline data collection status:  (0x82)	Offline data collection activity
+					was completed without error.
+					Auto Offline Data Collection: Enabled.
+Self-test execution status:      (   0)	The previous self-test routine completed
+					without error or no self-test has ever 
+					been run.
+Total time to complete Offline 
+data collection: 		(  609) seconds.
+Offline data collection
+capabilities: 			 (0x7b) SMART execute Offline immediate.
+					Auto Offline data collection on/off support.
+					Suspend Offline collection upon new
+					command.
+					Offline surface scan supported.
+					Self-test supported.
+					Conveyance Self-test supported.
+					Selective Self-test supported.
+SMART capabilities:            (0x0003)	Saves SMART data before entering
+					power-saving mode.
+					Supports SMART auto save timer.
+Error logging capability:        (0x01)	Error logging supported.
+					General Purpose Logging supported.
+Short self-test routine 
+recommended polling time: 	 (   1) minutes.
+Extended self-test routine
+recommended polling time: 	 (  86) minutes.
+Conveyance self-test routine
+recommended polling time: 	 (   2) minutes.
+SCT capabilities: 	       (0x103f)	SCT Status supported.
+					SCT Error Recovery Control supported.
+					SCT Feature Control supported.
+					SCT Data Table supported.
+
+SMART Attributes Data Structure revision number: 10
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME          FLAGS    VALUE WORST THRESH FAIL RAW_VALUE
+  1 Raw_Read_Error_Rate     POSR--   113   099   006    -    58628091
+  3 Spin_Up_Time            PO----   100   100   000    -    0
+  4 Start_Stop_Count        -O--CK   077   077   020    -    23932
+  5 Reallocated_Sector_Ct   PO--CK   100   100   036    -    0
+  7 Seek_Error_Rate         POSR--   086   060   030    -    448943916
+  9 Power_On_Hours          -O--CK   061   061   000    -    34589
+ 10 Spin_Retry_Count        PO--C-   100   100   097    -    0
+ 12 Power_Cycle_Count       -O--CK   077   077   020    -    23833
+183 Runtime_Bad_Block       -O--CK   100   100   000    -    0
+184 End-to-End_Error        -O--CK   100   100   099    -    0
+187 Reported_Uncorrect      -O--CK   088   088   000    -    12
+188 Command_Timeout         -O--CK   100   100   000    -    0 0 0
+189 High_Fly_Writes         -O-RCK   091   091   000    -    9
+190 Airflow_Temperature_Cel -O---K   072   051   045    -    28 (Min/Max 24/28)
+194 Temperature_Celsius     -O---K   028   049   000    -    28 (Min/Max 12/49)
+195 Hardware_ECC_Recovered  -O-RC-   044   030   000    -    58628091
+197 Current_Pending_Sector  -O--C-   100   100   000    -    0
+198 Offline_Uncorrectable   ----C-   100   100   000    -    0
+199 UDMA_CRC_Error_Count    -OSRCK   200   200   000    -    0
+240 Head_Flying_Hours       ------   100   253   000    -    98551h+84m+37.872s
+241 Total_LBAs_Written      ------   100   253   000    -    1245356973
+242 Total_LBAs_Read         ------   100   253   000    -    3772521998
+                            ||||||_ K auto-keep
+                            |||||__ C event count
+                            ||||___ R error rate
+                            |||____ S speed/performance
+                            ||_____ O updated online
+                            |______ P prefailure warning
+
+ATA_READ_LOG_EXT (addr=0x00:0x00, page=0, n=1) failed: 48-bit ATA commands not implemented [JMicron]
+Read GP Log Directory failed
+
+SMART Log Directory Version 1 [multi-sector log support]
+Address    Access  R/W   Size  Description
+0x00           SL  R/O      1  Log Directory
+0x01           SL  R/O      1  Summary SMART error log
+0x02           SL  R/O      5  Comprehensive SMART error log
+0x06           SL  R/O      1  SMART self-test log
+0x09           SL  R/W      1  Selective self-test log
+0x80-0x9f      SL  R/W     16  Host vendor specific log
+0xa1           SL  VS      20  Device vendor specific log
+0xa8           SL  VS     129  Device vendor specific log
+0xa9           SL  VS       1  Device vendor specific log
+0xc0           SL  VS       1  Device vendor specific log
+0xe0           SL  R/W      1  SCT Command/Status
+0xe1           SL  R/W      1  SCT Data Transfer
+
+SMART Extended Comprehensive Error Log (GP Log 0x03) not supported
+
+SMART Error Log Version: 1
+ATA Error Count: 12 (device log contains only the most recent five errors)
+	CR = Command Register [HEX]
+	FR = Features Register [HEX]
+	SC = Sector Count Register [HEX]
+	SN = Sector Number Register [HEX]
+	CL = Cylinder Low Register [HEX]
+	CH = Cylinder High Register [HEX]
+	DH = Device/Head Register [HEX]
+	DC = Device Command Register [HEX]
+	ER = Error register [HEX]
+	ST = Status register [HEX]
+Powered_Up_Time is measured from power on, and printed as
+DDd+hh:mm:SS.sss where DD=days, hh=hours, mm=minutes,
+SS=sec, and sss=millisec. It "wraps" after 49.710 days.
+
+Error 12 occurred at disk power-on lifetime: 29167 hours (1215 days + 7 hours)
+  When the command that caused the error occurred, the device was active or idle.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  40 51 00 ff ff ff 0f  Error: WP at LBA = 0x0fffffff = 268435455
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  61 00 08 98 28 83 42 00      03:07:11.281  WRITE FPDMA QUEUED
+  60 00 80 ff ff ff 4f 00      03:07:11.279  READ FPDMA QUEUED
+  60 00 20 c5 84 a1 42 00      03:07:11.279  READ FPDMA QUEUED
+  61 00 40 88 34 84 42 00      03:07:11.278  WRITE FPDMA QUEUED
+  61 00 87 ff ff ff 4f 00      03:07:11.278  WRITE FPDMA QUEUED
+
+Error 11 occurred at disk power-on lifetime: 29167 hours (1215 days + 7 hours)
+  When the command that caused the error occurred, the device was active or idle.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  40 51 00 ff ff ff 0f  Error: UNC at LBA = 0x0fffffff = 268435455
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  60 00 20 ff ff ff 4f 00      03:07:08.416  READ FPDMA QUEUED
+  60 00 08 00 ce ff 42 00      03:07:08.353  READ FPDMA QUEUED
+  60 00 08 ff ff ff 4f 00      03:07:08.341  READ FPDMA QUEUED
+  60 00 80 ff ff ff 4f 00      03:07:08.341  READ FPDMA QUEUED
+  60 00 02 10 78 a1 42 00      03:07:08.331  READ FPDMA QUEUED
+
+Error 10 occurred at disk power-on lifetime: 29167 hours (1215 days + 7 hours)
+  When the command that caused the error occurred, the device was active or idle.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  40 51 00 ff ff ff 0f  Error: UNC at LBA = 0x0fffffff = 268435455
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  60 00 20 ff ff ff 4f 00      03:07:05.061  READ FPDMA QUEUED
+  60 00 08 ff ff ff 4f 00      03:07:05.060  READ FPDMA QUEUED
+  60 00 08 a8 20 29 48 00      03:07:05.052  READ FPDMA QUEUED
+  60 00 38 ff ff ff 4f 00      03:07:05.046  READ FPDMA QUEUED
+  60 00 f0 ff ff ff 4f 00      03:07:05.045  READ FPDMA QUEUED
+
+Error 9 occurred at disk power-on lifetime: 29167 hours (1215 days + 7 hours)
+  When the command that caused the error occurred, the device was active or idle.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  40 51 00 ff ff ff 0f  Error: UNC at LBA = 0x0fffffff = 268435455
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  60 00 20 ff ff ff 4f 00      03:07:01.746  READ FPDMA QUEUED
+  60 00 30 ff ff ff 4f 00      03:07:01.743  READ FPDMA QUEUED
+  60 00 08 00 ce ff 42 00      03:07:01.743  READ FPDMA QUEUED
+  60 00 40 e0 7d 87 42 00      03:07:01.737  READ FPDMA QUEUED
+  60 00 80 ff ff ff 4f 00      03:07:01.732  READ FPDMA QUEUED
+
+Error 8 occurred at disk power-on lifetime: 29167 hours (1215 days + 7 hours)
+  When the command that caused the error occurred, the device was active or idle.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  40 51 00 ff ff ff 0f  Error: UNC at LBA = 0x0fffffff = 268435455
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  60 00 08 a8 20 29 48 00      03:06:58.415  READ FPDMA QUEUED
+  61 00 00 ff ff ff 4f 00      03:06:58.392  WRITE FPDMA QUEUED
+  61 00 08 90 28 83 42 00      03:06:58.391  WRITE FPDMA QUEUED
+  60 00 08 00 ce ff 42 00      03:06:58.391  READ FPDMA QUEUED
+  60 00 20 ff ff ff 4f 00      03:06:58.391  READ FPDMA QUEUED
+
+SMART Extended Self-test Log (GP Log 0x07) not supported
+
+SMART Self-test log structure revision number 1
+No self-tests have been logged.  [To run self-tests, use: smartctl -t]
+
+SMART Selective self-test log data structure revision number 1
+ SPAN  MIN_LBA  MAX_LBA  CURRENT_TEST_STATUS
+    1        0        0  Not_testing
+    2        0        0  Not_testing
+    3        0        0  Not_testing
+    4        0        0  Not_testing
+    5        0        0  Not_testing
+Selective self-test flags (0x0):
+  After scanning selected spans, do NOT read-scan remainder of disk.
+If Selective self-test is pending on power-up, resume after 0 minute delay.
+
+SCT Status Version:                  3
+SCT Version (vendor specific):       522 (0x020a)
+Device State:                        Active (0)
+Current Temperature:                    27 Celsius
+Power Cycle Min/Max Temperature:     24/27 Celsius
+Lifetime    Min/Max Temperature:     12/48 Celsius
+Under/Over Temperature Limit Count:   0/0
+
+SCT Temperature History Version:     2
+Temperature Sampling Period:         1 minute
+Temperature Logging Interval:        59 minutes
+Min/Max recommended Temperature:     14/55 Celsius
+Min/Max Temperature Limit:           10/60 Celsius
+Temperature History Size (Index):    128 (48)
+
+Index    Estimated Time   Temperature Celsius
+  49    2026-12-11 12:35    33  **************
+  50    2026-12-11 13:34    33  **************
+  51    2026-12-11 14:33    33  **************
+  52    2026-12-11 15:32    34  ***************
+  53    2026-12-11 16:31    34  ***************
+  54    2026-12-11 17:30     ?  -
+  55    2026-12-11 18:29    18  -
+  56    2026-12-11 19:28     ?  -
+  57    2026-12-11 20:27    31  ************
+  58    2026-12-11 21:26    31  ************
+  59    2026-12-11 22:25    37  ******************
+  60    2026-12-11 23:24    38  *******************
+  61    2026-12-12 00:23    37  ******************
+  62    2026-12-12 01:22    33  **************
+  63    2026-12-12 02:21    37  ******************
+  64    2026-12-12 03:20    36  *****************
+  65    2026-12-12 04:19     ?  -
+  66    2026-12-12 05:18    19  -
+  67    2026-12-12 06:17    19  -
+  68    2026-12-12 07:16    39  ********************
+  69    2026-12-12 08:15    36  *****************
+  70    2026-12-12 09:14     ?  -
+  71    2026-12-12 10:13    17  -
+  72    2026-12-12 11:12    17  -
+  73    2026-12-12 12:11     ?  -
+  74    2026-12-12 13:10    19  -
+  75    2026-12-12 14:09    19  -
+  76    2026-12-12 15:08    38  *******************
+  77    2026-12-12 16:07    36  *****************
+  78    2026-12-12 17:06    36  *****************
+  79    2026-12-12 18:05    35  ****************
+  80    2026-12-12 19:04     ?  -
+  81    2026-12-12 20:03    19  -
+  82    2026-12-12 21:02    19  -
+  83    2026-12-12 22:01     ?  -
+  84    2026-12-12 23:00    17  -
+  85    2026-12-12 23:59    17  -
+  86    2026-12-13 00:58    38  *******************
+  87    2026-12-13 01:57    37  ******************
+  88    2026-12-13 02:56     ?  -
+  89    2026-12-13 03:55    18  -
+  90    2026-12-13 04:54    18  -
+  91    2026-12-13 05:53    32  *************
+  92    2026-12-13 06:52    32  *************
+  93    2026-12-13 07:51    34  ***************
+  94    2026-12-13 08:50     ?  -
+  95    2026-12-13 09:49    19  -
+  96    2026-12-13 10:48    19  -
+  97    2026-12-13 11:47    33  **************
+  98    2026-12-13 12:46     ?  -
+  99    2026-12-13 13:45    18  -
+ 100    2026-12-13 14:44    18  -
+ 101    2026-12-13 15:43    38  *******************
+ 102    2026-12-13 16:42    35  ****************
+ 103    2026-12-13 17:41    35  ****************
+ 104    2026-12-13 18:40    35  ****************
+ 105    2026-12-13 19:39    36  *****************
+ 106    2026-12-13 20:38    38  *******************
+ 107    2026-12-13 21:37     ?  -
+ 108    2026-12-13 22:36    21  **
+ 109    2026-12-13 23:35    21  **
+ 110    2026-12-14 00:34    38  *******************
+ 111    2026-12-14 01:33    35  ****************
+ 112    2026-12-14 02:32     ?  -
+ 113    2026-12-14 03:31    18  -
+ 114    2026-12-14 04:30     ?  -
+ 115    2026-12-14 05:29    17  -
+ 116    2026-12-14 06:28     ?  -
+ 117    2026-12-14 07:27    18  -
+ 118    2026-12-14 08:26    18  -
+ 119    2026-12-14 09:25     ?  -
+ 120    2026-12-14 10:24    21  **
+ 121    2026-12-14 11:23    21  **
+ 122    2026-12-14 12:22    33  **************
+ 123    2026-12-14 13:21    33  **************
+ 124    2026-12-14 14:20    36  *****************
+ 125    2026-12-14 15:19     ?  -
+ 126    2026-12-14 16:18    18  -
+ 127    2026-12-14 17:17    18  -
+   0    2026-12-14 18:16    33  **************
+   1    2026-12-14 19:15    34  ***************
+   2    2026-12-14 20:14     ?  -
+   3    2026-12-14 21:13    18  -
+   4    2026-12-14 22:12    18  -
+   5    2026-12-14 23:11     ?  -
+   6    2026-12-15 00:10    21  **
+   7    2026-12-15 01:09     ?  -
+   8    2026-12-15 02:08    30  ***********
+   9    2026-12-15 03:07    30  ***********
+  10    2026-12-15 04:06    36  *****************
+  11    2026-12-15 05:05    36  *****************
+  12    2026-12-15 06:04     ?  -
+  13    2026-12-15 07:03    18  -
+  14    2026-12-15 08:02    18  -
+  15    2026-12-15 09:01    32  *************
+  16    2026-12-15 10:00     ?  -
+  17    2026-12-15 10:59    22  ***
+  18    2026-12-15 11:58    22  ***
+  19    2026-12-15 12:57    46  ***************************
+  20    2026-12-15 13:56     ?  -
+  21    2026-12-15 14:55    23  ****
+  22    2026-12-15 15:54    23  ****
+  23    2026-12-15 16:53    41  **********************
+  24    2026-12-15 17:52    48  *****************************
+  25    2026-12-15 18:51    47  ****************************
+  26    2026-12-15 19:50    36  *****************
+  27    2026-12-15 20:49     ?  -
+  28    2026-12-15 21:48    21  **
+  29    2026-12-15 22:47    21  **
+  30    2026-12-15 23:46    39  ********************
+  31    2026-12-16 00:45    42  ***********************
+  32    2026-12-16 01:44    43  ************************
+  33    2026-12-16 02:43    43  ************************
+  34    2026-12-16 03:42    44  *************************
+  35    2026-12-16 04:41    44  *************************
+  36    2026-12-16 05:40     ?  -
+  37    2026-12-16 06:39    22  ***
+  38    2026-12-16 07:38     ?  -
+  39    2026-12-16 08:37    23  ****
+  40    2026-12-16 09:36     ?  -
+  41    2026-12-16 10:35    23  ****
+  42    2026-12-16 11:34    23  ****
+  43    2026-12-16 12:33    45  **************************
+  44    2026-12-16 13:32     ?  -
+  45    2026-12-16 14:31    21  **
+  46    2026-12-16 15:30     ?  -
+  47    2026-12-16 16:29    24  *****
+  48    2026-12-16 17:28    24  *****
+
+Write SCT (Get) Error Recovery Control Command failed: Read of ATA output registers not implemented [JMicron]
+SCT (Get) Error Recovery Control command failed
+
+Device Statistics (GP/SMART Log 0x04) not supported
+
+Pending Defects log (GP Log 0x0c) not supported
+
+ATA_READ_LOG_EXT (addr=0x11:0x00, page=0, n=1) failed: 48-bit ATA commands not implemented [JMicron]
+Read SATA Phy Event Counters failed
+
