@@ -227,13 +227,14 @@ bool scsiReadFarmLog(scsi_device* device, scsiFarmLog& farmLog) {
   farmLog.pageHeader.subpageCode = gBuf[1];
   farmLog.pageHeader.pageLength = gBuf[2] << 8 | gBuf[3];
   // PAGE LENGTH counts the parameter bytes after the page header.
-  // Reject a declared page that does not fit in the response buffer;
-  // scsiLogSense() does not report how many bytes were transferred, so
-  // pageEnd is based on the declared length, bounded by gBuf's size.
-  if (farmLog.pageHeader.pageLength > LOG_RESP_LONG_LEN - sizeof(scsiFarmPageHeader))
-    return device->set_err(EIO, "FARM log page length %u is too large",
-                           farmLog.pageHeader.pageLength);
-  const size_t pageEnd = sizeof(scsiFarmPageHeader) + farmLog.pageHeader.pageLength;
+  // Clamp a declared page that does not fit in the response buffer
+  // to the buffer, as in Seagate's fix, instead of discarding the
+  // whole log. scsiLogSense() does not report the transfer length,
+  // so the buffer size is the bound for a clamped page.
+    const bool pageTruncated = farmLog.pageHeader.pageLength
+                           > LOG_RESP_LONG_LEN - sizeof(scsiFarmPageHeader);
+  const size_t pageEnd = (pageTruncated ? LOG_RESP_LONG_LEN
+    : sizeof(scsiFarmPageHeader) + farmLog.pageHeader.pageLength);
   bool firstParameter = true;
   size_t pageOffset = sizeof(scsiFarmPageHeader);
   for (; pageOffset + sizeof(scsiFarmParameterHeader) <= pageEnd; ) {
@@ -243,11 +244,14 @@ bool scsiReadFarmLog(scsi_device* device, scsiFarmLog& farmLog) {
     parameterHeader.parameterLength = gBuf[pageOffset + 3];
     const size_t parameterEnd = pageOffset + sizeof(scsiFarmParameterHeader)
                               + parameterHeader.parameterLength;
-    if (parameterEnd > pageEnd)
-      return device->set_err(EIO, "FARM log parameter 0x%04x is truncated",
-                             parameterHeader.parameterCode);
+    const bool parameterTruncated = parameterEnd > pageEnd;
+    // On a clamped page, keep the complete metrics that fit.
+    const size_t availableLength = (parameterTruncated ? pageEnd : parameterEnd)
+      - pageOffset - sizeof(scsiFarmParameterHeader);
+    if (parameterTruncated && !pageTruncated)
+                           return device->set_err(EIO, "FARM log parameter 0x%04x is truncated", parameterHeader.parameterCode);
     if (firstParameter && (parameterHeader.parameterCode != 0
-                           || parameterHeader.parameterLength < FARM_ATTRIBUTE_SIZE))
+                           || availableLength < FARM_ATTRIBUTE_SIZE))
       return device->set_err(EIO, "FARM log header is missing");
     // Parameter 0 is the validated log header.  A later duplicate must
     // not overwrite it.
@@ -257,7 +261,7 @@ bool scsiReadFarmLog(scsi_device* device, scsiFarmLog& farmLog) {
     if (scsiFarmParameterDest(parameterHeader.parameterCode, destOffset, destSize)) {
       // Never copy more than the destination member can hold, however
       // large a length the device declares.
-      size_t copyLength = parameterHeader.parameterLength;
+      size_t copyLength = availableLength;
       if (copyLength > destSize - sizeof(scsiFarmParameterHeader))
         copyLength = destSize - sizeof(scsiFarmParameterHeader);
       char* dest = reinterpret_cast<char*>(&farmLog) + destOffset;
@@ -288,9 +292,9 @@ bool scsiReadFarmLog(scsi_device* device, scsiFarmLog& farmLog) {
     pageOffset = parameterEnd;
   }
   // PAGE LENGTH covers log parameters only, so anything left over
-  // cannot form a complete parameter header: the page is malformed
-  // or was transferred short and must not be reported as valid.
-  if (pageOffset != pageEnd)
+  // cannot form a complete parameter header: unless the page was
+  // clamped to the buffer, it is malformed or transferred short.
+  if (!pageTruncated && pageOffset != pageEnd)
     return device->set_err(EIO, "FARM log page has %u trailing bytes",
                            (unsigned)(pageEnd - pageOffset));
   if (firstParameter)
