@@ -13,6 +13,7 @@
 #define __STDC_FORMAT_MACROS 1
 #include <string>
 #include <inttypes.h>
+#include <stddef.h>
 #include "farmprint.h"
 #include "smartctl.h"
 
@@ -65,12 +66,17 @@ static const char* farm_get_form_factor(const uint64_t formFactor) {
  *  Output the 64-bit integer value of a FARM parameter by head in plain text format
  *
  *  @param  desc:  Description of the parameter (const char *)
- *  @param  paramArray:  Reference to int64_t array containing paramter values for each head (const int64_t *)
+ *  @param  paramArray:  Array containing parameter values for each head
  *  @param  numHeads:  Constant 64-bit integer representing ASCII description of the device interface (const uint64_t)
  */
-static void farm_print_by_head_to_text(const char* desc, const int64_t* paramArray, const uint64_t numHeads) {
-  for (uint8_t hd = 0; hd < (uint8_t)numHeads; hd++) {
-    jout("\t\t%s %" PRIu8 ": %" PRIu64 "\n", desc, hd, paramArray[hd]);
+template <typename T, size_t N>
+static void farm_print_by_head_to_text(const char* desc, const T (&paramArray)[N],
+                                       const uint64_t numHeads) {
+  // numHeads is device-reported and may exceed the number of values
+  // stored per head (24 for ATA, 20 for SCSI); never read past the array.
+  const uint64_t heads = (numHeads < N ? numHeads : N);
+  for (uint64_t hd = 0; hd < heads; hd++) {
+    jout("\t\t%s %" PRIu64 ": %" PRIu64 "\n", desc, hd, (uint64_t)paramArray[hd]);
   }
 }
 
@@ -80,13 +86,16 @@ static void farm_print_by_head_to_text(const char* desc, const int64_t* paramArr
  *  @param  jref:  Reference to a JSON element
  *  @param  buffer:  Reference to character buffer (char *)
  *  @param  desc:  Description of the parameter (const char *)
- *  @param  paramArray:  Reference to int64_t array containing paramter values for each head (const int64_t *)
+ *  @param  paramArray:  Array containing parameter values for each head
  *  @param  numHeads:  Constant 64-bit integer representing ASCII description of the device interface (const uint64_t)
  */
+template <typename T, size_t N>
 static void farm_print_by_head_to_json(const json::ref & jref, char (& buffer)[128], const char* desc,
-                                       const int64_t* paramArray, const uint64_t numHeads) {
-  for (uint8_t hd = 0; hd < (uint8_t)numHeads; hd++) {
-    snprintf(buffer, sizeof(buffer), "%s_%" PRIu8, desc, hd);
+                                       const T (&paramArray)[N], const uint64_t numHeads) {
+  // See farm_print_by_head_to_text(): bound by the array size.
+  const uint64_t heads = (numHeads < N ? numHeads : N);
+  for (uint64_t hd = 0; hd < heads; hd++) {
+    snprintf(buffer, sizeof(buffer), "%s_%" PRIu64, desc, hd);
     jref[buffer] = paramArray[hd];
   }
 }
@@ -285,8 +294,10 @@ void ataPrintFarmLog(const ataFarmLog& farmLog) {
   // Page 3 unrecoverable errors by-head
   jout("\t\tUncorrectable errors: %" PRIu64 "\n", farmLog.error.uncorrectables);
   jout("\t\tCumulative Lifetime Unrecoverable Read errors due to ERC: %" PRIu64 "\n", farmLog.error.cumulativeUnrecoverableReadERC);
-  for (uint8_t hd = 0; hd < (uint8_t)farmLog.driveInformation.heads; hd++) {
-    jout("\t\tCum Lifetime Unrecoverable by head %" PRIu8 ":\n", hd);
+  for (uint64_t hd = 0; hd < farmLog.driveInformation.heads
+       && hd < sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating)
+                / sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating[0]); hd++) {
+    jout("\t\tCum Lifetime Unrecoverable by head %" PRIu64 ":\n", hd);
     jout("\t\t\tCumulative Lifetime Unrecoverable Read Repeating: %" PRIu64 "\n", farmLog.error.cumulativeUnrecoverableReadRepeating[hd]);
     jout("\t\t\tCumulative Lifetime Unrecoverable Read Unique: %" PRIu64 "\n", farmLog.error.cumulativeUnrecoverableReadUnique[hd]);
   }
@@ -339,7 +350,7 @@ void ataPrintFarmLog(const ataFarmLog& farmLog) {
   farm_print_by_head_to_text("FVGA Skip Write Detect by Head", farmLog.reliability.FVGASkipWriteDetect, farmLog.driveInformation.heads);
   farm_print_by_head_to_text("Skip Write Detect Threshold Exceeded by Head", farmLog.reliability.skipWriteDetectThresExceeded, farmLog.driveInformation.heads);
   farm_print_by_head_to_text("Write Power On (sec) by Head", farmLog.reliability.writeWorkloadPowerOnTime, farmLog.driveInformation.heads);
-  farm_print_by_head_to_text("MR Head Resistance from Head", (int64_t*)farmLog.reliability.mrHeadResistance, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("MR Head Resistance from Head", farmLog.reliability.mrHeadResistance, farmLog.driveInformation.heads);
   farm_print_by_head_to_text("Second MR Head Resistance by Head", farmLog.reliability.secondMRHeadResistance, farmLog.driveInformation.heads);
   farm_print_by_head_to_text("Number of Reallocated Sectors by Head", farmLog.reliability.reallocatedSectors, farmLog.driveInformation.heads);
   farm_print_by_head_to_text("Number of Reallocation Candidate Sectors by Head", farmLog.reliability.reallocationCandidates, farmLog.driveInformation.heads);
@@ -442,8 +453,10 @@ void ataPrintFarmLog(const ataFarmLog& farmLog) {
   }
 
   // Page 3 by-head parameters
-  for (uint8_t hd = 0; hd < (uint8_t)farmLog.driveInformation.heads; hd++) {
-    snprintf(buffer, sizeof(buffer), "cum_lifetime_unrecoverable_by_head_%i", hd);
+  for (uint64_t hd = 0; hd < farmLog.driveInformation.heads
+       && hd < sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating)
+                / sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating[0]); hd++) {
+    snprintf(buffer, sizeof(buffer), "cum_lifetime_unrecoverable_by_head_%" PRIu64, hd);
     json::ref jref3_hd = jref3[buffer];
     jref3_hd["cum_lifetime_unrecoverable_read_repeating"] = farmLog.error.cumulativeUnrecoverableReadRepeating[hd];
     jref3_hd["cum_lifetime_unrecoverable_read_unique"] = farmLog.error.cumulativeUnrecoverableReadUnique[hd];
@@ -497,7 +510,7 @@ void ataPrintFarmLog(const ataFarmLog& farmLog) {
   farm_print_by_head_to_json(jref5, buffer, "fvga_skip_write_detect_by_head", farmLog.reliability.FVGASkipWriteDetect, farmLog.driveInformation.heads);
   farm_print_by_head_to_json(jref5, buffer, "skip_write_detect_threshold_exceeded_by_head", farmLog.reliability.skipWriteDetectThresExceeded, farmLog.driveInformation.heads);
   farm_print_by_head_to_json(jref5, buffer, "write_workload_power_on_time_by_head", farmLog.reliability.writeWorkloadPowerOnTime, farmLog.driveInformation.heads);
-  farm_print_by_head_to_json(jref5, buffer, "mr_head_resistance_from_head", (int64_t*)farmLog.reliability.mrHeadResistance, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jref5, buffer, "mr_head_resistance_from_head", farmLog.reliability.mrHeadResistance, farmLog.driveInformation.heads);
   farm_print_by_head_to_json(jref5, buffer, "second_mr_head_resistance_by_head", farmLog.reliability.secondMRHeadResistance, farmLog.driveInformation.heads);
   farm_print_by_head_to_json(jref5, buffer, "number_of_reallocated_sectors_by_head", farmLog.reliability.reallocatedSectors, farmLog.driveInformation.heads);
   farm_print_by_head_to_json(jref5, buffer, "number_of_reallocation_candidate_sectors_by_head", farmLog.reliability.reallocationCandidates, farmLog.driveInformation.heads);
@@ -652,13 +665,13 @@ void scsiPrintFarmLog(const scsiFarmLog& farmLog) {
 
   // "By Head" Parameters
   jout("\tFARM Log \"By Head\" Information\n");
-  farm_print_by_head_to_text("MR Head Resistance", (int64_t*)farmLog.mrHeadResistance.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_text("Number of Reallocated Sectors", (int64_t*)farmLog.totalReallocations.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_text("Number of Reallocation Candidate Sectors", (int64_t*)farmLog.totalReallocationCanidates.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_text("Write Power On (sec)", (int64_t*)farmLog.writeWorkloadPowerOnTime.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_text("Cum Lifetime Unrecoverable Read Repeating", (int64_t*)farmLog.cumulativeUnrecoverableReadRepeat.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_text("Cum Lifetime Unrecoverable Read Unique", (int64_t*)farmLog.cumulativeUnrecoverableReadUnique.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_text("Second MR Head Resistance", (int64_t*)farmLog.secondMRHeadResistance.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("MR Head Resistance", farmLog.mrHeadResistance.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("Number of Reallocated Sectors", farmLog.totalReallocations.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("Number of Reallocation Candidate Sectors", farmLog.totalReallocationCanidates.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("Write Power On (sec)", farmLog.writeWorkloadPowerOnTime.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("Cum Lifetime Unrecoverable Read Repeating", farmLog.cumulativeUnrecoverableReadRepeat.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("Cum Lifetime Unrecoverable Read Unique", farmLog.cumulativeUnrecoverableReadUnique.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_text("Second MR Head Resistance", farmLog.secondMRHeadResistance.headValue, farmLog.driveInformation.heads);
 
   // "By Actuator" Parameters
   const scsiFarmByActuator actrefs[] = {
@@ -823,13 +836,13 @@ void scsiPrintFarmLog(const scsiFarmLog& farmLog) {
   // "By Head" Parameters
   char buffer[128]; // Generic character buffer
   json::ref jrefh = jref["head_information"];
-  farm_print_by_head_to_json(jrefh, buffer, "mr_head_resistance", (int64_t*)farmLog.mrHeadResistance.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_json(jrefh, buffer, "number_of_reallocated_sectors", (int64_t*)farmLog.totalReallocations.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_json(jrefh, buffer, "number_of_reallocation_candidate_sectors", (int64_t*)farmLog.totalReallocationCanidates.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_json(jrefh, buffer, "write_power_on_(sec)", (int64_t*)farmLog.writeWorkloadPowerOnTime.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_json(jrefh, buffer, "cum_lifetime_unrecoverable_read_repeating", (int64_t*)farmLog.cumulativeUnrecoverableReadRepeat.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_json(jrefh, buffer, "cum_lifetime_unrecoverable_read_unique", (int64_t*)farmLog.cumulativeUnrecoverableReadUnique.headValue, farmLog.driveInformation.heads);
-  farm_print_by_head_to_json(jrefh, buffer, "second_mr_head_resistance", (int64_t*)farmLog.secondMRHeadResistance.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jrefh, buffer, "mr_head_resistance", farmLog.mrHeadResistance.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jrefh, buffer, "number_of_reallocated_sectors", farmLog.totalReallocations.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jrefh, buffer, "number_of_reallocation_candidate_sectors", farmLog.totalReallocationCanidates.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jrefh, buffer, "write_power_on_(sec)", farmLog.writeWorkloadPowerOnTime.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jrefh, buffer, "cum_lifetime_unrecoverable_read_repeating", farmLog.cumulativeUnrecoverableReadRepeat.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jrefh, buffer, "cum_lifetime_unrecoverable_read_unique", farmLog.cumulativeUnrecoverableReadUnique.headValue, farmLog.driveInformation.heads);
+  farm_print_by_head_to_json(jrefh, buffer, "second_mr_head_resistance", farmLog.secondMRHeadResistance.headValue, farmLog.driveInformation.heads);
 
   // "By Actuator" Parameters
   for (unsigned i = 0; i < sizeof(actrefs) / sizeof(actrefs[0]); i++) {
