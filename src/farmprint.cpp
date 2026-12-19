@@ -294,10 +294,10 @@ void ataPrintFarmLog(const ataFarmLog& farmLog) {
   // Page 3 unrecoverable errors by-head
   jout("\t\tUncorrectable errors: %" PRIu64 "\n", farmLog.error.uncorrectables);
   jout("\t\tCumulative Lifetime Unrecoverable Read errors due to ERC: %" PRIu64 "\n", farmLog.error.cumulativeUnrecoverableReadERC);
-  for (uint8_t hd = 0; hd < farmLog.driveInformation.heads
+  for (uint64_t hd = 0; hd < farmLog.driveInformation.heads
        && hd < sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating)
                 / sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating[0]); hd++) {
-    jout("\t\tCum Lifetime Unrecoverable by head %" PRIu8 ":\n", hd);
+    jout("\t\tCum Lifetime Unrecoverable by head %" PRIu64 ":\n", hd);
     jout("\t\t\tCumulative Lifetime Unrecoverable Read Repeating: %" PRIu64 "\n", farmLog.error.cumulativeUnrecoverableReadRepeating[hd]);
     jout("\t\t\tCumulative Lifetime Unrecoverable Read Unique: %" PRIu64 "\n", farmLog.error.cumulativeUnrecoverableReadUnique[hd]);
   }
@@ -453,10 +453,10 @@ void ataPrintFarmLog(const ataFarmLog& farmLog) {
   }
 
   // Page 3 by-head parameters
-  for (uint8_t hd = 0; hd < farmLog.driveInformation.heads
+  for (uint64_t hd = 0; hd < farmLog.driveInformation.heads
        && hd < sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating)
                 / sizeof(farmLog.error.cumulativeUnrecoverableReadRepeating[0]); hd++) {
-    snprintf(buffer, sizeof(buffer), "cum_lifetime_unrecoverable_by_head_%i", hd);
+    snprintf(buffer, sizeof(buffer), "cum_lifetime_unrecoverable_by_head_%" PRIu64, hd);
     json::ref jref3_hd = jref3[buffer];
     jref3_hd["cum_lifetime_unrecoverable_read_repeating"] = farmLog.error.cumulativeUnrecoverableReadRepeating[hd];
     jref3_hd["cum_lifetime_unrecoverable_read_unique"] = farmLog.error.cumulativeUnrecoverableReadUnique[hd];
