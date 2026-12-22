@@ -26,14 +26,20 @@ Michael Cordle,<br>
 Yuri Dario,
 Casper Dik,<br>
 Simon Fairweather,
+Andy Fiddaman,
 Guilhem Frézou,<br>
 Thomas Gatterweh,
 Guido Guenther,<br>
 Jordan Hargrave,
 Joerg Hering,<br>
 Geoff Keating,
-Dr. David Kirkby,<br>
+Dr. David Kirkby,
+Alois Klingler,<br>
+Mateusz Jończyk,<br>
+Ross Lagerwall,
+Thomas Lamprecht,
 Natan Lidukhover,
+Hoshino Lina,
 Song Liu,
 Dan Lukes,<br>
 Kai Mäkisara,
@@ -41,16 +47,20 @@ Nidhi Malhotra,
 Harry Mallon,
 Eduard Martinescu,
 Frédéric L. W. Meunier,<br>
+Muhammad Naseer,
 Kimihiro Nonaka,<br>
 Keiji Sawada,
 Manfred Schwarb,
 Tomas Smetana,
 David Snyder,
+Steven Song,
 Sergey Svishchev,<br>
+Jonathan Teh,<br>
 Tommy Vestermark,<br>
 Roger Willcocks,
 Phil Williams,
 Hank Wu,<br>
+Martin Ziemer,
 Shengfeng Zhou,
 Richard Zybert.
 
