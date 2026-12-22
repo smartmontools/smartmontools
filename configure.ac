@@ -16,12 +16,17 @@ LT_INIT([disable_shared])
 # (used by 'getversion.sh' to set 'SMARTMONTOOLS_PKG_IS_RELEASE=0/1')
 is_release=no
 
+# libtool option to set library version information
+# '-version-info CUR:REV:AGE' or '-revision VERSION'
+smartmon_lib_version_flag='-version-info 0:0:0'
+
 # Version of drive database branch
 smartmontools_drivedb_version=8.0
 
 AC_DEFINE_UNQUOTED(SMARTMONTOOLS_CONFIGURE_ARGS, "$ac_configure_args", [smartmontools Configure Arguments])
 
 AC_CONFIG_HEADERS([config.h])
+AC_SUBST([smartmon_lib_version_flag])
 
 AM_MAINTAINER_MODE
 

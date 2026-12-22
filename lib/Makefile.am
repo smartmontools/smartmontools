@@ -72,8 +72,9 @@ libsmartmon_la_SOURCES = \
         scsinvme.cpp \
         utility.cpp
 
-libsmartmon_la_LIBADD = $(os_deps)
 libsmartmon_la_DEPENDENCIES = $(os_deps)
+libsmartmon_la_LDFLAGS = $(smartmon_lib_version_flag)
+libsmartmon_la_LIBADD = $(os_deps)
 
 EXTRA_libsmartmon_la_SOURCES = \
         os_darwin.cpp \
@@ -115,7 +116,7 @@ libsmartmon_la_SOURCES += \
         os_win32/wmiquery.cpp
 
 # Windows DLLs do not support undefined symbols
-libsmartmon_la_LDFLAGS = -no-undefined -lole32 -loleaut32
+libsmartmon_la_LDFLAGS += -no-undefined -lole32 -loleaut32
 endif
 
 if OS_WIN32_MINGW
@@ -125,7 +126,7 @@ endif
 
 if OS_OS2
 # OS/2 DLLs do not support undefined symbols
-libsmartmon_la_LDFLAGS = -no-undefined
+libsmartmon_la_LDFLAGS += -no-undefined
 endif
 
 if NEED_REGEX
