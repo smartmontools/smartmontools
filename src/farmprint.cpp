@@ -624,10 +624,22 @@ void scsiPrintFarmLog(const scsiFarmLog& farmLog) {
   jout("\t\tPhy Reset Problem Port B: %" PRIu64 "\n", farmLog.error.phyResetProblemB);
 
   // Parameter 4: Environment Statistics
+
+  // As per the comment in Seagate's farmcmds.h header for struct scsiFarmEnvironmentStatistics
+  // Current, Highest and Lowest Temperatures are in Celsius and the "Lower 16 bits are a
+  // signed integer in units of 0.1C"
+
+  int16_t temp_cels_10x = 0xffff & farmLog.environment.curentTemp;
+
   jout("\tFARM Log Parameter 4: Environment Statistics\n");
-  jout("\t\tCurrent Temperature (Celsius): %" PRIu64 "\n", farmLog.environment.curentTemp);
-  jout("\t\tHighest Temperature: %" PRIu64 "\n", farmLog.environment.highestTemp);
-  jout("\t\tLowest Temperature: %" PRIu64 "\n", farmLog.environment.lowestTemp);
+  jout("\t\tCurrent Temperature (Celsius): %" PRId16 ".%u\n", temp_cels_10x / 10,
+       abs(temp_cels_10x) % 10);
+  temp_cels_10x = 0xffff & farmLog.environment.highestTemp;
+  jout("\t\tHighest Temperature: %" PRId16 ".%u\n", temp_cels_10x / 10,
+       abs(temp_cels_10x) % 10);
+  temp_cels_10x = 0xffff & farmLog.environment.lowestTemp;
+  jout("\t\tLowest Temperature: %" PRId16 ".%u\n", temp_cels_10x / 10,
+       abs(temp_cels_10x) % 10);
   jout("\t\tSpecified Max Operating Temperature: %" PRIu64 "\n", farmLog.environment.maxTemp);
   jout("\t\tSpecified Min Operating Temperature: %" PRIu64 "\n", farmLog.environment.minTemp);
   jout("\t\tCurrent Relative Humidity: %" PRIu64 "\n", farmLog.environment.humidity);
