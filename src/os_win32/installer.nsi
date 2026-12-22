@@ -206,7 +206,8 @@ Section "!Documentation" DOC_SECTION
   SectionIn ${FULL_TYPES} ${EXTRACT_TYPES}
 
   SetOutPath "$INSTDIR\doc"
-  File "${INPDIR}\doc\AUTHORS.txt"
+  File "${INPDIR}\doc\AUTHORS.md"
+  Delete "$INSTDIR\doc\AUTHORS.txt" ; TODO: Remove after smartmontools 8.1
   File "${INPDIR}\doc\CHANGELOG.md"
   Delete "$INSTDIR\doc\ChangeLog.txt" ; TODO: Remove after smartmontools 8.1
   Delete "$INSTDIR\doc\ChangeLog-6.0-7.0.txt" ; TODO: Remove after smartmontools 8.1
@@ -526,7 +527,8 @@ Section "Uninstall"
   Delete "$INSTDIR\bin\runcmda.exe"
   Delete "$INSTDIR\bin\runcmdu.exe"
   Delete "$INSTDIR\bin\wtssendmsg.exe"
-  Delete "$INSTDIR\doc\AUTHORS.txt"
+  Delete "$INSTDIR\doc\AUTHORS.md"
+  Delete "$INSTDIR\doc\AUTHORS.txt" ; TODO: Remove after smartmontools 8.1
   Delete "$INSTDIR\doc\CHANGELOG.md"
   Delete "$INSTDIR\doc\ChangeLog.txt" ; TODO: Remove after smartmontools 8.1
   Delete "$INSTDIR\doc\ChangeLog-7.0-7.5.txt" ; TODO: Remove after smartmontools 8.1

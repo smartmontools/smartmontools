@@ -761,7 +761,7 @@ endif
 DOCFILES_WIN32 = \
         smartctl.8.html smartd.8.html smartd.conf.5.html \
         smartctl.8.pdf smartd.8.pdf smartd.conf.5.pdf \
-        $(top_srcdir)/doc/AUTHORS \
+        $(top_srcdir)/doc/AUTHORS.md \
         $(top_srcdir)/doc/CHANGELOG.md \
         $(top_srcdir)/COPYING \
         $(top_srcdir)/doc/INSTALL.md \

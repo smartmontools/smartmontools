@@ -11,7 +11,7 @@ ECHO_V = ! $(AM_V_P) || echo
 ECHO_V_GEN = @$(AM_V_P) || echo '  GEN      $@'; $(ECHO_V)
 
 doc_DATA = \
-        doc/AUTHORS \
+        doc/AUTHORS.md \
         doc/CHANGELOG.md \
         COPYING \
         doc/INSTALL.md \
