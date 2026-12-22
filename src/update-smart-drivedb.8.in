@@ -237,9 +237,9 @@ This manual page was originally written by
 .BR "Hannes von Haugwitz <hannes@vonhaugwitz.com>" .
 .Sp
 .SH REPORTING BUGS
-To submit a bug report, create a ticket in smartmontools wiki:
+To submit a bug report, create an issue in the smartmontools bug tracker:
 .br
-<\fBhttps://www.smartmontools.org/\fP>.
+<\fBhttps://github.com/smartmontools/smartmontools/issues\fP>.
 .br
 Alternatively send the info to the smartmontools support mailing list:
 .br

@@ -878,15 +878,15 @@ optional local drive database (see \*(Aq\-B\*(Aq option).
 \fBAlex Samorukov\fP (FreeBSD port and more, new Trac wiki).
 .PP
 Many other individuals have made contributions and corrections,
-see AUTHORS, ChangeLog and repository files.
+see the AUTHORS.md file.
 .PP
 The first smartmontools code was derived from the smartsuite package,
 written by Michael Cornwell and Andre Hedrick.
 .Sp
 .SH REPORTING BUGS
-To submit a bug report, create a ticket in smartmontools wiki:
+To submit a bug report, create an issue in the smartmontools bug tracker:
 .br
-<\fBhttps://www.smartmontools.org/\fP>.
+<\fBhttps://github.com/smartmontools/smartmontools/issues\fP>.
 .br
 Alternatively send the info to the smartmontools support mailing list:
 .br
@@ -921,9 +921,6 @@ specification Revision 4b.  This documents the SMART functionality which the
 The functioning of SMART was originally defined by the SFF-8035i
 revision 2 and the SFF-8055i revision 1.4 specifications.  These are
 publications of the Small Form Factors (SFF) Committee.
-.PP
-Links to these and other documents may be found on the Links page of the
-\fBsmartmontools\fP Wiki at <\fBhttps://www.smartmontools.org/wiki/Links\fP>.
 .Sp
 .SH PACKAGE VERSION
 smartmontools-@SMARTMONTOOLS_GIT_VER_DESC@ @SMARTMONTOOLS_GIT_REV_DATE@ @SMARTMONTOOLS_GIT_REV@
