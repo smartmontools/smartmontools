@@ -158,14 +158,13 @@ if $is_git_co; then
 
   if [ -n "$pre" ]; then
     # Determine git revision of previous PACKAGE_VERSION
-    # Note: this assumes that future versions will be tagged "smartmontools-X.Y"
     major=${ver%%.*}; minor=${ver##*.}
     test "$major.$minor" = "$ver" || error "$ver: invalid package version"
     test "$major" -ge 8 || error "$ver: package versions below 8.0 are not supported"
     if [ "$minor" -gt 0 ]; then
-      prev_release="smartmontools-$major.$((minor - 1))"
+      prev_release="v$major.$((minor - 1))"
     elif [ "$major" -gt 8 ]; then
-      pattern="smartmontools-$((major - 1)).*"
+      pattern="v$((major - 1)).*"
       prev_release=$(cd "$srcdir" &&
                      git tag -l --sort=-authordate --no-column "$pattern" 2>/dev/null | head -n 1)
       test -n "$prev_release" || warning "$pattern: no matching revisions found"
