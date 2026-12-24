@@ -831,13 +831,15 @@ static void print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
       jout("Supported Features (NVMe Get Features, current values)\n");
       jout("FID  Name                               Value\n");
     }
+    json::ref jf = jref[f.jname];
+    jf["fid"] = f.fid;
     if (!ok) {
+      // Keep the error visible in JSON output, continue with next feature
       jout("0x%02x %-34s - (%s)\n", f.fid, f.name, device->get_errmsg());
+      jf["read_error"] = device->get_errmsg();
       continue;
     }
 
-    json::ref jf = jref[f.jname];
-    jf["fid"] = f.fid;
     jf["value"] = v;
 
     std::string s;
