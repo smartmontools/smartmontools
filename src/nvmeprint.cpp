@@ -21,6 +21,7 @@
 #include "smartctl.h"
 #include <smartmon/sg_unaligned.h>
 
+#include <errno.h>
 #include <inttypes.h>
 
 using namespace smartmon;
@@ -769,12 +770,178 @@ static void print_self_test_log(const nvme_self_test_log & self_test_log, unsign
   jout("\n");
 }
 
+// Print current values of NVMe features (Get Features, SEL=0).
+// Only mandatory features and optional features indicated as supported by
+// Identify Controller are read to avoid entries in the Error Information Log.
+// Error Recovery (FID 0x05) is not read because some devices reject it and
+// add an entry to the Error Information Log.
+// Return false if no feature could be read (except if Get Features is not
+// supported at all by the OS interface or USB bridge).
+static bool print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
+{
+  enum { f_arb = 0x01, f_pm = 0x02, f_temp = 0x04, f_vwc = 0x06,
+         f_nq = 0x07, f_ic = 0x08, f_wa = 0x0a, f_aec = 0x0b, f_apst = 0x0c,
+         f_hmb = 0x0d, f_hctm = 0x10 };
+  static const struct {
+    uint8_t fid; const char * name; const char * jname;
+  } features[] = {
+    { f_arb,  "Arbitration",                     "arbitration" },
+    { f_pm,   "Power Management",                "power_management" },
+    { f_temp, "Temperature Threshold",           "temperature_threshold" },
+    { f_vwc,  "Volatile Write Cache",            "volatile_write_cache" },
+    { f_nq,   "Number of Queues",                "number_of_queues" },
+    { f_ic,   "Interrupt Coalescing",            "interrupt_coalescing" },
+    { f_wa,   "Write Atomicity Normal",          "write_atomicity_normal" },
+    { f_aec,  "Asynchronous Event Configuration","async_event_configuration" },
+    { f_apst, "Autonomous Power State Transition","autonomous_power_state_transition" },
+    { f_hmb,  "Host Memory Buffer",              "host_memory_buffer" },
+    { f_hctm, "Host Controlled Thermal Mgmt",    "host_controlled_thermal_management" },
+  };
+
+  json::ref jref = jglb["nvme_features"];
+
+  std::vector<uint8_t> data_buf(0x1000);
+  char buf[64], buf2[64];
+  unsigned cnt = 0, cnt_ok = 0;
+  for (const auto & f : features) {
+    // Skip optional features which are not supported
+    bool sup;
+    switch (f.fid) {
+      case f_vwc:  sup = !!(id_ctrl.vwc & 0x01); break;
+      case f_apst: sup = !!(id_ctrl.apsta & 0x01); break;
+      case f_hmb:  sup = !!id_ctrl.hmpre; break;
+      case f_hctm: sup = !!(id_ctrl.hctma & 0x0001); break;
+      default:     sup = true; break; // mandatory
+    }
+    if (!sup)
+      continue;
+
+    // Features which return a data structure: always provide a buffer because
+    // the device transfers the data even if only the result value is used
+    void * data = nullptr; unsigned size = 0;
+    if (f.fid == f_apst) { data = data_buf.data(); size = 256; }
+    else if (f.fid == f_hmb) { data = data_buf.data(); size = 0x1000; }
+
+    uint32_t v = 0;
+    bool ok = nvme_get_features(device, f.fid, 0, v, data, size);
+    if (!cnt++) {
+      if (!ok && device->get_errno() == ENOSYS) {
+        // Not supported by OS interface or USB bridge: print one message only
+        jerr("Read NVMe Features failed: %s\n\n", device->get_errmsg());
+        return true;
+      }
+      jout("Supported Features (NVMe Get Features, current values)\n");
+      jout("FID  Name                               Value\n");
+    }
+    json::ref jf = jref[f.jname];
+    jf["fid"] = f.fid;
+    if (!ok) {
+      // Keep the error visible in JSON output, continue with next feature
+      jout("0x%02x %-34s - (%s)\n", f.fid, f.name, device->get_errmsg());
+      jf["read_error"] = device->get_errmsg();
+      continue;
+    }
+
+    jf["value"] = v;
+    cnt_ok++;
+
+    std::string s;
+    switch (f.fid) {
+      case f_arb: {
+          unsigned ab = v & 0x7;
+          if (ab == 7)
+            s = "Burst: no limit";
+          else
+            s = strprintf("Burst: %u", 1U << ab);
+          // Weights are 0's based values
+          unsigned lpw = ((v >> 8) & 0xff) + 1, mpw = ((v >> 16) & 0xff) + 1,
+                   hpw = ((v >> 24) & 0xff) + 1;
+          s += strprintf(", Weights Low: %u, Medium: %u, High: %u", lpw, mpw, hpw);
+          jf["arbitration_burst"] = ab;
+          jf["low_priority_weight"] = lpw;
+          jf["medium_priority_weight"] = mpw;
+          jf["high_priority_weight"] = hpw;
+        }
+        break;
+      case f_pm:
+        s = strprintf("Power State: %u, Workload Hint: %u", v & 0x1f, (v >> 5) & 0x7);
+        jf["power_state"] = v & 0x1f;
+        jf["workload_hint"] = (v >> 5) & 0x7;
+        break;
+      case f_temp:
+        // TMPSEL=0, THSEL=0: Over Temperature Threshold of Composite Temperature.
+        // The Under Temperature Threshold is not read because support is optional
+        // and not indicated by Identify Controller.
+        s = strprintf("Over: %s", kelvin_to_str(buf, v & 0xffff));
+        if (v & 0xffff)
+          jf["over_threshold"] = (int)(v & 0xffff) - 273;
+        break;
+      case f_vwc:
+        s = ((v & 1) ? "Enabled" : "Disabled");
+        jf["enabled"] = !!(v & 1);
+        break;
+      case f_nq:
+        s = strprintf("Submission Queues: %u, Completion Queues: %u",
+                      (v & 0xffff) + 1, (v >> 16) + 1);
+        jf["submission_queues"] = (v & 0xffff) + 1;
+        jf["completion_queues"] = (v >> 16) + 1;
+        break;
+      case f_ic:
+        s = strprintf("Threshold: %u, Time: %u us", (v & 0xff) + 1, ((v >> 8) & 0xff) * 100);
+        jf["threshold"] = (v & 0xff) + 1;
+        jf["time_us"] = ((v >> 8) & 0xff) * 100;
+        break;
+      case f_wa:
+        s = ((v & 1) ? "Disable Normal: yes" : "Disable Normal: no");
+        jf["disable_normal"] = !!(v & 1);
+        break;
+      case f_aec:
+        s = strprintf("SMART Warnings: 0x%02x%s%s%s", v & 0xff,
+                      ((v & 0x100) ? ", Namespace Attr." : ""),
+                      ((v & 0x200) ? ", Firmware Act." : ""),
+                      ((v & 0x400) ? ", Telemetry Log" : ""));
+        jf["smart_warnings"] = v & 0xff;
+        break;
+      case f_apst:
+        s = ((v & 1) ? "Enabled" : "Disabled");
+        jf["enabled"] = !!(v & 1);
+        break;
+      case f_hmb:
+        s = ((v & 1) ? "Enabled" : "Disabled");
+        jf["enabled"] = !!(v & 1);
+        if (v & 1) {
+          // Host Memory Buffer Attributes: HSIZE in units of memory page size
+          uint32_t hsize = sg_get_unaligned_le32(data_buf.data());
+          s += strprintf(", Size: %u pages", hsize);
+          jf["size_pages"] = hsize;
+        }
+        break;
+      case f_hctm:
+        if (!v)
+          s = "Disabled";
+        else
+          s = strprintf("TMT1: %s, TMT2: %s", kelvin_to_str(buf, v >> 16),
+                        kelvin_to_str(buf2, v & 0xffff));
+        if (v >> 16)
+          jf["tmt1"] = (int)(v >> 16) - 273;
+        if (v & 0xffff)
+          jf["tmt2"] = (int)(v & 0xffff) - 273;
+        break;
+    }
+    jout("0x%02x %-34s %s\n", f.fid, f.name, s.c_str());
+  }
+
+  jout("\n");
+  return (cnt_ok > 0);
+}
+
 int nvmePrintMain(nvme_device * device, const nvme_print_options & options)
 {
   if (!(   options.drive_info || options.drive_capabilities
         || options.smart_check_status || options.smart_vendor_attrib
         || options.smart_selftest_log || options.error_log_entries
-        || options.log_page_size || options.smart_selftest_type     )) {
+        || options.log_page_size || options.smart_selftest_type
+        || options.get_features                                     )) {
     pout("NVMe device successfully opened\n\n"
          "Use 'smartctl -a' (or '-x') to print SMART (and more) information\n\n");
     return 0;
@@ -851,6 +1018,12 @@ int nvmePrintMain(nvme_device * device, const nvme_print_options & options)
     if (options.smart_vendor_attrib) {
       print_smart_log(smart_log, id_ctrl, smart_log_nsid, show_all);
     }
+  }
+
+  // Print current values of features
+  if (options.get_features) {
+    if (!print_features(device, id_ctrl))
+      retval |= FAILSMART;
   }
 
   // Check for Log Page Offset support
