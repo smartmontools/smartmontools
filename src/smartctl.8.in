@@ -292,7 +292,10 @@ and for SCSI tape drives and changers, add \*(Aq\-l tapedevstat\*(Aq.
 .Sp
 For NVMe, this is equivalent to
 .br
-\*(Aq\-H \-i \-c \-A \-l error \-l selftest\*(Aq.
+\*(Aq\-H \-i \-g all \-c \-A \-l error \-l selftest\*(Aq.
+.br
+[NEW EXPERIMENTAL SMARTCTL 8.0 FEATURE]
+\*(Aq\-g all\*(Aq is included.
 .TP
 .B \-\-scan
 Scans for devices and prints each device name, device type and protocol
@@ -1094,6 +1097,13 @@ Valid arguments are:
 This is equivalent to
 .br
 \*(Aq\-g aam \-g apm \-g lookahead \-g security \-g wcache \-g rcache \-g dsn\*(Aq
+.Sp
+[NVMe: NEW EXPERIMENTAL SMARTCTL 8.0 FEATURE]
+For NVMe devices, prints the current values of the mandatory features and of the
+optional features which are indicated as supported in the Identify Controller data
+structure (Get Features command with SEL=0).
+On Windows, this also works with the Microsoft NVMe driver (stornvme.sys).
+Some features may be rejected by this driver.
 .Sp
 .I aam[,N|off]
 \- [ATA only] Gets/sets the Automatic Acoustic Management (AAM) feature

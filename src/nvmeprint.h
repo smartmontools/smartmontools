@@ -25,6 +25,7 @@ struct nvme_print_options
   unsigned error_log_entries = 0;
   unsigned char log_page = 0;
   unsigned log_page_size = 0;
+  bool get_features = false; // '-g all': current values of NVMe features
 };
 
 int nvmePrintMain(smartmon::nvme_device * device, const nvme_print_options & options);
