@@ -3946,8 +3946,15 @@ struct STORAGE_PROTOCOL_SPECIFIC_QUERY_WITH_BUFFER
 
 bool win10_nvme_device::nvme_storage_query_property(const nvme_cmd_in & in, nvme_cmd_out & out)
 {
+  // Get Features: stornvme.sys rejects requests with a zero length data buffer
+  // (ERROR_INVALID_FUNCTION) even if the feature does not return any data.
+  // Always provide at least one page.
+  unsigned data_size = in.size;
+  if (in.opcode == nvme_admin_get_features && data_size < 0x1000)
+    data_size = 0x1000;
+
   // Create buffer with appropriate size
-  std::vector<uint8_t> spsq_raw_buf(offsetof(STORAGE_PROTOCOL_SPECIFIC_QUERY_WITH_BUFFER, DataBuffer) + in.size);
+  std::vector<uint8_t> spsq_raw_buf(offsetof(STORAGE_PROTOCOL_SPECIFIC_QUERY_WITH_BUFFER, DataBuffer) + data_size);
   STORAGE_PROTOCOL_SPECIFIC_QUERY_WITH_BUFFER * spsq =
     reinterpret_cast<STORAGE_PROTOCOL_SPECIFIC_QUERY_WITH_BUFFER *>(spsq_raw_buf.data());
 
@@ -3973,13 +3980,20 @@ bool win10_nvme_device::nvme_storage_query_property(const nvme_cmd_in & in, nvme
       // Newer drivers (Win10 1809) pass SubValue to CDW12 (DW aligned)
       spsq->ProtocolSpecific.ProtocolDataRequestSubValue = 0; // in.cdw12 (LPOL, NVMe 1.2.1+) ?
       break;
-    // case nvme_admin_get_features: // TODO
+    case nvme_admin_get_features:
+      // Value: CDW10 (FID, SEL), SubValue: CDW11 (feature specific)
+      // Result (Completion DW0) is returned in FixedProtocolReturnData
+      spsq->PropertyQuery.PropertyId = win10::StorageDeviceProtocolSpecificProperty;
+      spsq->ProtocolSpecific.DataType = win10::NVMeDataTypeFeature;
+      spsq->ProtocolSpecific.ProtocolDataRequestValue = in.cdw10;
+      spsq->ProtocolSpecific.ProtocolDataRequestSubValue = in.cdw11;
+      break;
     default:
       return set_err(ENOSYS, "NVMe admin command 0x%02x not supported", in.opcode);
   }
 
   spsq->ProtocolSpecific.ProtocolDataOffset = sizeof(spsq->ProtocolSpecific);
-  spsq->ProtocolSpecific.ProtocolDataLength = in.size;
+  spsq->ProtocolSpecific.ProtocolDataLength = data_size;
 
   if (in.direction() & nvme_cmd_in::data_out)
     memcpy(spsq->DataBuffer, in.buffer, in.size);
@@ -4011,7 +4025,7 @@ bool win10_nvme_device::nvme_storage_query_property(const nvme_cmd_in & in, nvme
   if (err)
     return set_err(EIO, "IOCTL_STORAGE_QUERY_PROPERTY(NVMe) failed, Error=%ld", err);
 
-  if (in.direction() & nvme_cmd_in::data_in)
+  if ((in.direction() & nvme_cmd_in::data_in) && in.buffer && in.size)
     memcpy(in.buffer, spsq->DataBuffer, in.size);
 
   out.result = spsq->ProtocolSpecific.FixedProtocolReturnData; // Completion DW0 ?
@@ -4073,13 +4087,15 @@ bool win10_nvme_device::nvme_storage_protocol_command(const nvme_cmd_in & in, nv
 
 bool win10_nvme_device::nvme_pass_through(const nvme_cmd_in & in, nvme_cmd_out & out)
 {
-  if (in.cdw11 || in.cdw12 || in.cdw13 || in.cdw14 || in.cdw15)
+  // Get Features passes CDW11 in ProtocolDataRequestSubValue
+  if (   (in.cdw11 && in.opcode != nvme_admin_get_features)
+      || in.cdw12 || in.cdw13 || in.cdw14 || in.cdw15)
     return set_err(ENOSYS, "Nonzero NVMe command dwords 11-15 not supported");
 
   switch (in.opcode) {
     case nvme_admin_identify:
     case nvme_admin_get_log_page:
-    // case nvme_admin_get_features: // TODO
+    case nvme_admin_get_features:
       return nvme_storage_query_property(in, out);
     default:
       return nvme_storage_protocol_command(in, out);
