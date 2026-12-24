@@ -17,6 +17,13 @@ replaced by library hooks.
 Source code examples have been added to the new directory `src/examples`.
 Work towards a more consistent and flexible API is in progress.
 
+- NVMe: logs larger than 4 KiB (e.g. Error Information Log with more than 64
+entries) are now read with a single command if the device or the pass-through layer
+does not support _Log Page Offset_.
+Previously only the first 4 KiB were read in this case.
+This also applies to the Microsoft NVMe driver on Windows which rejects all
+requests with nonzero offset.
+
 - `smartctl -j`: the new JSON values `host_reads: {...}` and `host_writes: {...}` have been
 added for ATA and NVMe.
 
