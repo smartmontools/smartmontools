@@ -775,7 +775,9 @@ static void print_self_test_log(const nvme_self_test_log & self_test_log, unsign
 // Identify Controller are read to avoid entries in the Error Information Log.
 // Error Recovery (FID 0x05) is not read because some devices reject it and
 // add an entry to the Error Information Log.
-static void print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
+// Return false if no feature could be read (except if Get Features is not
+// supported at all by the OS interface or USB bridge).
+static bool print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
 {
   enum { f_arb = 0x01, f_pm = 0x02, f_temp = 0x04, f_vwc = 0x06,
          f_nq = 0x07, f_ic = 0x08, f_wa = 0x0a, f_aec = 0x0b, f_apst = 0x0c,
@@ -800,7 +802,7 @@ static void print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
 
   std::vector<uint8_t> data_buf(0x1000);
   char buf[64], buf2[64];
-  unsigned cnt = 0;
+  unsigned cnt = 0, cnt_ok = 0;
   for (const auto & f : features) {
     // Skip optional features which are not supported
     bool sup;
@@ -826,7 +828,7 @@ static void print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
       if (!ok && device->get_errno() == ENOSYS) {
         // Not supported by OS interface or USB bridge: print one message only
         jerr("Read NVMe Features failed: %s\n\n", device->get_errmsg());
-        return;
+        return true;
       }
       jout("Supported Features (NVMe Get Features, current values)\n");
       jout("FID  Name                               Value\n");
@@ -841,6 +843,7 @@ static void print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
     }
 
     jf["value"] = v;
+    cnt_ok++;
 
     std::string s;
     switch (f.fid) {
@@ -929,6 +932,7 @@ static void print_features(nvme_device * device, const nvme_id_ctrl & id_ctrl)
   }
 
   jout("\n");
+  return (cnt_ok > 0);
 }
 
 int nvmePrintMain(nvme_device * device, const nvme_print_options & options)
@@ -1017,8 +1021,10 @@ int nvmePrintMain(nvme_device * device, const nvme_print_options & options)
   }
 
   // Print current values of features
-  if (options.get_features)
-    print_features(device, id_ctrl);
+  if (options.get_features) {
+    if (!print_features(device, id_ctrl))
+      retval |= FAILSMART;
+  }
 
   // Check for Log Page Offset support
   bool lpo_sup = !!(id_ctrl.lpa & 0x04);
