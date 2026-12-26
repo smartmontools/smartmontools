@@ -625,21 +625,29 @@ void scsiPrintFarmLog(const scsiFarmLog& farmLog) {
 
   // Parameter 4: Environment Statistics
 
-  // As per the comment in Seagate's farmcmds.h header for struct scsiFarmEnvironmentStatistics
-  // Current, Highest and Lowest Temperatures are in Celsius and the "Lower 16 bits are a
-  // signed integer in units of 0.1C"
+  // As per the comment in Seagate's farmcmds.h header for struct
+  // scsiFarmEnvironmentStatistics Current, Highest and Lowest Temperatures
+  // are in Celsius and the "Lower 16 bits are a signed integer in units of 0.1C"
 
   int16_t temp_cels_10x = 0xffff & farmLog.environment.curentTemp;
+  bool negative = (temp_cels_10x < 0); // make sure -5 rendered as -0.5 C
+  int abs_temp = negative ? abs(temp_cels_10x) : temp_cels_10x;
 
   jout("\tFARM Log Parameter 4: Environment Statistics\n");
-  jout("\t\tCurrent Temperature (Celsius): %" PRId16 ".%u\n", temp_cels_10x / 10,
-       abs(temp_cels_10x) % 10);
+  jout("\t\tCurrent Temperature (Celsius): %s%d.%d\n", (negative ? "-" : ""),
+       abs_temp / 10, abs_temp % 10);
+
   temp_cels_10x = 0xffff & farmLog.environment.highestTemp;
-  jout("\t\tHighest Temperature: %" PRId16 ".%u\n", temp_cels_10x / 10,
-       abs(temp_cels_10x) % 10);
+  negative = (temp_cels_10x < 0);
+  abs_temp = negative ? abs(temp_cels_10x) : temp_cels_10x;
+  jout("\t\tHighest Temperature: %s%d.%d\n", (negative ? "-" : ""),
+       abs_temp / 10, abs_temp % 10);
+
   temp_cels_10x = 0xffff & farmLog.environment.lowestTemp;
-  jout("\t\tLowest Temperature: %" PRId16 ".%u\n", temp_cels_10x / 10,
-       abs(temp_cels_10x) % 10);
+  negative = (temp_cels_10x < 0);
+  abs_temp = negative ? abs(temp_cels_10x) : temp_cels_10x;
+  jout("\t\tLowest Temperature: %s%d.%d\n", (negative ? "-" : ""),
+       abs_temp / 10, abs_temp % 10);
   jout("\t\tSpecified Max Operating Temperature: %" PRIu64 "\n", farmLog.environment.maxTemp);
   jout("\t\tSpecified Min Operating Temperature: %" PRIu64 "\n", farmLog.environment.minTemp);
   jout("\t\tCurrent Relative Humidity: %" PRIu64 "\n", farmLog.environment.humidity);
