@@ -17,6 +17,8 @@
 #include <smartmon/utility.h>
 
 #include <errno.h>
+#include <string.h>
+#include <vector>
 
 namespace smartmon {
 SMARTMON_BEGIN_VERSION_NAMESPACE
@@ -165,10 +167,15 @@ bool nvme_read_id_ns(nvme_device * device, unsigned nsid, nvme_id_ns & id_ns)
   return true;
 }
 
+// Maximum size of a log page read with a single command.  This covers the
+// largest logs requested by smartctl (256 Error Information Log entries,
+// '-l nvmelog,N,0x4000').
+const unsigned nvme_max_single_log_size = 0x4000;
+
 static bool nvme_read_log_page_1(nvme_device * device, unsigned nsid,
   unsigned char lid, void * data, unsigned size, unsigned offset = 0)
 {
-  if (!(4 <= size && size <= 0x1000 && !(size % 4) && !(offset % 4)))
+  if (!(4 <= size && size <= nvme_max_single_log_size && !(size % 4) && !(offset % 4)))
     return device->set_err(EINVAL, "Invalid NVMe log size %u or offset %u", size, offset);
 
   memset(data, 0, size);
@@ -199,6 +206,24 @@ unsigned nvme_read_log_page(nvme_device * device, unsigned nsid, unsigned char l
       bs = 0x1000;
     if (!nvme_read_log_page_1(device, nsid, lid, (char *)data + n, bs, offset + n))
       break;
+  }
+
+  // The log could not be read completely, typically because Log Page Offset
+  // is not supported by the device (LPA bit 2) or by the pass-through layer
+  // (e.g. the Microsoft NVMe driver on Windows rejects any nonzero offset).
+  // Retry with a single command which transfers the complete log.  If this
+  // also fails (e.g. size exceeds MDTS), keep the first part as before.
+  // Not used for USB bridges ("snt*") because large transfers through these
+  // bridges have not been tested.
+  if (   n < size && n >= 0x1000 && !offset && size <= nvme_max_single_log_size
+      && strncmp(device->get_dev_type(), "snt", 3)) {
+    smart_device::error_info err = device->get_err();
+    std::vector<unsigned char> buf(size);
+    if (nvme_read_log_page_1(device, nsid, lid, buf.data(), size)) {
+      memcpy(data, buf.data(), size);
+      return size;
+    }
+    device->set_err(err);
   }
 
   return n;
