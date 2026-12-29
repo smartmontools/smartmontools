@@ -873,6 +873,8 @@ static void write_ata_attrlog(FILE * f, const dev_state & state)
       continue;
     fprintf(f, "\t%d;%d;%" PRIu64 ";", pa.id, pa.val, pa.raw);
   }
+  if (state.temperature)
+    fprintf(f, "\ttemperature;%d;", state.temperature);
 }
 
 static void write_scsi_attrlog(FILE * f, const dev_state & state)
