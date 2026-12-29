@@ -17,6 +17,15 @@ replaced by library hooks.
 Source code examples have been added to the new directory `src/examples`.
 Work towards a more consistent and flexible API is in progress.
 
+- NVMe: `smartctl -g all` and `smartctl -x` now print the current values of supported
+features (_Get Features_ command).
+Only mandatory features and optional features indicated as supported by the _Identify Controller_
+data structure are read.
+The new JSON object `nvme_features: {...}` has been added.
+
+- Windows: NVMe: the _Get Features_ command is now supported with the Microsoft NVMe driver
+(`stornvme.sys`) via `IOCTL_STORAGE_QUERY_PROPERTY`.
+
 - `smartctl -j`: the new JSON values `host_reads: {...}` and `host_writes: {...}` have been
 added for ATA and NVMe.
 

@@ -763,6 +763,7 @@ static int parse_options(int argc, char** argv, const char * & type,
       ataopts.get_lookahead = ataopts.get_wcache = true;
       ataopts.get_dsn = true;
       scsiopts.get_rcd = scsiopts.get_wce = true;
+      nvmeopts.get_features = true;
       scsiopts.smart_background_log = true;
       scsiopts.smart_ss_media_log = true;
       scsiopts.sasphy = true;
@@ -1004,6 +1005,7 @@ static int parse_options(int argc, char** argv, const char * & type,
             ataopts.get_lookahead = ataopts.get_wcache = true;
             ataopts.get_dsn = true;
             scsiopts.get_rcd = scsiopts.get_wce = true;
+            nvmeopts.get_features = true;
           }
           else if (!strcmp(name, "aam")) {
             if (get)

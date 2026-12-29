@@ -247,6 +247,30 @@ bool nvme_self_test(nvme_device * device, uint8_t stc, uint32_t nsid)
   return nvme_pass_through(device, in);
 }
 
+// Get Features (current value)
+bool nvme_get_features(nvme_device * device, uint8_t fid, uint32_t cdw11,
+  uint32_t & result, void * data /* = nullptr */, unsigned size /* = 0 */,
+  uint32_t nsid /* = 0 */)
+{
+  result = 0;
+  nvme_cmd_in in;
+  if (data && size) {
+    memset(data, 0, size);
+    in.set_data_in(nvme_admin_get_features, data, size);
+  }
+  else
+    in.opcode = nvme_admin_get_features;
+  in.nsid = nsid;
+  in.cdw10 = fid; // SEL=0: current value
+  in.cdw11 = cdw11;
+
+  nvme_cmd_out out;
+  if (!nvme_pass_through(device, in, out))
+    return false;
+  result = out.result;
+  return true;
+}
+
 const char * nvme_get_command_name(uint8_t opcode, uint32_t cdw10,
   const char * unknown /* = nullptr */)
 {
@@ -258,6 +282,7 @@ const char * nvme_get_command_name(uint8_t opcode, uint32_t cdw10,
         case 0x00000001:           return "Identify Controller";
         default:                   return "Identify";
       }
+    case nvme_admin_get_features:  return "Get Features";
     case nvme_admin_dev_self_test: return "Device Self-test";
     default:                       return unknown;
   }

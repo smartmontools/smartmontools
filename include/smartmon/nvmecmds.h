@@ -65,6 +65,13 @@ bool nvme_read_self_test_log(nvme_device * device, uint32_t nsid,
 // Start Self-test
 bool nvme_self_test(nvme_device * device, uint8_t stc, uint32_t nsid);
 
+// Get Features: read current value (SEL=0) of feature FID.
+// CDW11 is feature specific (e.g. TMPSEL/THSEL for Temperature Threshold).
+// RESULT receives Completion Queue Entry Dword 0.
+// DATA/SIZE is an optional buffer for features which return a data structure.
+bool nvme_get_features(nvme_device * device, uint8_t fid, uint32_t cdw11,
+  uint32_t & result, void * data = nullptr, unsigned size = 0, uint32_t nsid = 0);
+
 /// Return name of NVMe command specified by 'opcode' and 'cdw10'.
 /// Returns value of 'unknown' if unknown.
 const char * nvme_get_command_name(uint8_t opcode, uint32_t cdw10,

@@ -198,7 +198,7 @@ enum nvme_admin_opcode {
   nvme_admin_identify      = 0x06,
 //nvme_admin_abort_cmd     = 0x08,
 //nvme_admin_set_features  = 0x09,
-//nvme_admin_get_features  = 0x0a,
+  nvme_admin_get_features  = 0x0a,
 //nvme_admin_async_event   = 0x0c,
 //nvme_admin_ns_mgmt       = 0x0d,
 //nvme_admin_activate_fw   = 0x10,
