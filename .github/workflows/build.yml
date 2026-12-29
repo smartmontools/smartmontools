@@ -394,9 +394,10 @@ jobs:
             SOURCE_DATE_EPOCH=$((SMARTMONTOOLS_GIT_REV_EPOCH + 1)) &&
           make ${{ inputs.make-override || '-j V=0' }} && make check && make distdir-win32 &&
           cd ../build/src &&
-          distinst_win32="../../../smartmontools-win32-setup-${SMARTMONTOOLS_GIT_VER_FNAME}.exe" &&
+          distinst_win32="smartmontools-win32-setup-${SMARTMONTOOLS_GIT_VER_FNAME}.exe" &&
           make MAKENSISFLAGS=-DEXPORT_UNINST builddir_win64=../../build64/src \
             distinst_win32="$distinst_win32" installer-win32 &&
+          mv "$distinst_win32" ../../.. && cd ../../.. &&
           7z l "$distinst_win32" &&
           signing=no policy=unknown &&
           case ' ${{ inputs.builds }} ' in
@@ -471,9 +472,10 @@ jobs:
               sha256sum *.exe *.cmd *.ps1 | unix2dos > "../doc/checksums${d:0-2}.txt" )
           done &&
           cd smartmontools/build/src &&
-          distinst_win32="../../../smartmontools-win32-setup-signed-${SMARTMONTOOLS_GIT_VER_FNAME}.exe" &&
+          distinst_win32="smartmontools-win32-setup-signed-${SMARTMONTOOLS_GIT_VER_FNAME}.exe" &&
           make MAKENSISFLAGS=-DIMPORT_UNINST builddir_win64=../../build64/src \
             distinst_win32="$distinst_win32" installer-win32 &&
+          mv "$distinst_win32" ../../.. && cd ../../.. &&
           7z l "$distinst_win32"
 
       - name: Upload rebuilt installer
