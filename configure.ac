@@ -23,8 +23,6 @@ smartmon_lib_version_flag='-version-info 0:0:0'
 # Version of drive database branch
 smartmontools_drivedb_version=8.0
 
-AC_DEFINE_UNQUOTED(SMARTMONTOOLS_CONFIGURE_ARGS, "$ac_configure_args", [smartmontools Configure Arguments])
-
 AC_CONFIG_HEADERS([config.h])
 AC_SUBST([smartmon_lib_version_flag])
 
@@ -106,6 +104,9 @@ if test -n "$SOURCE_DATE_EPOCH"; then
   rm -f conftest.make
   AC_MSG_RESULT([${dot_export:-unknown}])
   test -n "$dot_export" || dot_export="# unknown export"
+else # !SOURCE_DATE_EPOCH
+  # Configure arguments in <smartmon/smartmon_config.h> may break reproducible builds
+  AC_DEFINE_UNQUOTED(SMARTMONTOOLS_CONFIGURE_ARGS, "$ac_configure_args", [smartmontools Configure Arguments])
 fi
 AC_SUBST([SOURCE_DATE_EPOCH])
 AC_SUBST([source_date_iso])
