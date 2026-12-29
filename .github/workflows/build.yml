@@ -157,10 +157,15 @@ jobs:
           fetch-tags: true
 
       - name: Build
+        # For some unknown reason, the files /usr/share/aclocal/*.m4 have x-permissions
+        # set on the 'ubuntu-26.04' image but not on local installs of Ubuntu 26.04.
+        # 'chmod -x m4/*.m4' makes the build reproducible also on local installs.
         run: |
           util/git-set-mtime.sh -f -q &&
           version_sh=$(util/getversion.sh -s) && eval "${version_sh}" &&
-          ./autogen.sh --force -v && mkdir build && cd build &&
+          ./autogen.sh --force -v &&
+          chmod -x m4/*.m4 &&
+          mkdir build && cd build &&
           ../configure SOURCE_DATE_EPOCH=$((SMARTMONTOOLS_GIT_REV_EPOCH + 1)) &&
           make dist &&
           distfile="../smartmontools-${SMARTMONTOOLS_GIT_VER_FNAME}.tar.gz" &&
