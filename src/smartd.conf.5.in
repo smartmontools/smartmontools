@@ -445,14 +445,14 @@ The default namespace id is the broadcast namespace id (0xffffffff).
 bridge.
 .Sp
 .I snt*/sat
-- [NEW EXPERIMENTAL SMARTCTL 7.5 FEATURE]
+\- [NEW EXPERIMENTAL SMARTCTL 7.5 FEATURE]
 if \*(Aq/sat\*(Aq is appended to any of the \*(Aq\-d snt*\*(Aq options
 above and the NVMe Identify Controller command fails, the device type is
 changed to \*(Aq\-d sat\*(Aq.
 This is useful for USB adapters which support NVMe and SATA devices.
 .Sp
 .I sat/snt*
-- [NEW EXPERIMENTAL SMARTCTL 8.0 FEATURE]
+\- [NEW EXPERIMENTAL SMARTCTL 8.0 FEATURE]
 if \*(Aqsat/\*(Aq is prepended to any of the \*(Aq\-d snt*\*(Aq options
 above and the ATA IDENTIFY command succeeds via SAT pass-through, the
 device type is changed to \*(Aq\-d sat\*(Aq.
@@ -479,8 +479,8 @@ Please see the \fBsmartctl\fP(8) man page for further details.
 .\" %ENDIF OS FreeBSD Linux
 .\" %IF OS Linux
 .I mpi3mr,N
-- [NEW EXPERIMENTAL SMARTD 8.0 FEATURE]
-\- [Linux only] the device consists of one or more SCSI/SAS, SATA or NVMe disks
+\- [NEW EXPERIMENTAL SMARTD 8.0 FEATURE]
+[Linux only] the device consists of one or more SCSI/SAS, SATA or NVMe disks
 connected to a Broadcom MPI3 RAID controller (for example Dell PERC H965i or
 MegaRAID 96xx).
 The non-negative integer N denotes which disk on the controller is monitored.
