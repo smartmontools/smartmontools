@@ -550,7 +550,7 @@ jobs:
           mkdir smartmontools/build && cd smartmontools/build &&
           version_sh=$(../util/getversion.sh -s) && eval "${version_sh}" &&
           ../configure --with-build-info='(GHA Build)' \
-            ${{ inputs.configure-override || '--enable-static-link' }} \
+            ${{ inputs.configure-override || '--enable-static-link --with-troff-cw-font=CR' }} \
             SOURCE_DATE_EPOCH=$((SMARTMONTOOLS_GIT_REV_EPOCH + 1)) &&
           report="smartmontools-windows-${{ matrix.name }}-report-${SMARTMONTOOLS_GIT_VER_FNAME}.tar.gz" &&
           ${{ case(contains(matrix.msystem, 'clang'), '../util/clang-scan-build.sh -f "../../$report" ', '')
