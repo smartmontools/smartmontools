@@ -17,6 +17,11 @@ replaced by library hooks.
 Source code examples have been added to the new directory `src/examples`.
 Work towards a more consistent and flexible API is in progress.
 
+- NVMe: `smartctl -c` now prints the _Format NVM Attributes_ (FNA, e.g. cryptographic erase
+supported) and the _Sanitize Capabilities_ (SANICAP) from the _Identify Controller_ data structure.
+The new JSON objects `nvme_format_nvm_attributes: {...}` and `nvme_sanitize_capabilities: {...}`
+have been added.
+
 - `smartctl -j`: the new JSON values `host_reads: {...}` and `host_writes: {...}` have been
 added for ATA and NVMe.
 

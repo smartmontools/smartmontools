@@ -298,6 +298,49 @@ static void print_drive_capabilities(const nvme_id_ctrl & id_ctrl, const nvme_id
     { "other", id_ctrl.oncs & ~0x01ff }
   };
 
+  // Format NVM Attributes, meaningful only if Format NVM is supported
+  if (show_all || (id_ctrl.oacs & 0x0002) || id_ctrl.fna)
+    jout("Format NVM Attributes (0x%02x):      %s%s%s%s%s%s\n", id_ctrl.fna,
+         (!id_ctrl.fna ? " -" : ""),
+         ((id_ctrl.fna & 0x01) ? " Fmt_All_NS" : ""),
+         ((id_ctrl.fna & 0x02) ? " SecEr_All_NS" : ""),
+         ((id_ctrl.fna & 0x04) ? " Crypto_Erase" : ""),
+         ((id_ctrl.fna & 0x08) ? " No_Bcast_Fmt" : ""), // NVMe 2.0
+         ((id_ctrl.fna & ~0x0f) ? " *Other*" : ""));
+
+  jglb["nvme_format_nvm_attributes"] += {
+    { "value", id_ctrl.fna },
+    { "format_applies_to_all_namespaces", !!(id_ctrl.fna & 0x01) },
+    { "secure_erase_applies_to_all_namespaces", !!(id_ctrl.fna & 0x02) },
+    { "crypto_erase_supported", !!(id_ctrl.fna & 0x04) },
+    { "broadcast_nsid_not_supported", !!(id_ctrl.fna & 0x08) }, // NVMe 2.0
+    { "other", id_ctrl.fna & ~0x0f }
+  };
+
+  // Sanitize Capabilities (NVMe 1.3)
+  if (show_all || id_ctrl.sanicap) {
+    uint32_t sc = id_ctrl.sanicap;
+    unsigned nodmmas = sc >> 30; // NVMe 1.4
+    jout("Sanitize Capabilities (0x%08x):%s%s%s%s%s%s%s\n", (unsigned)sc,
+         (!sc ? " -" : ""),
+         ((sc & 0x00000001) ? " Crypto_Erase" : ""),
+         ((sc & 0x00000002) ? " Block_Erase" : ""),
+         ((sc & 0x00000004) ? " Overwrite" : ""),
+         ((sc & 0x20000000) ? " No_Dealloc_Inhib" : ""), // NVMe 1.4
+         (nodmmas == 1 ? " ND_Media_Unmod" : nodmmas == 2 ? " ND_Media_Mod" : ""),
+         (((sc & 0x1ffffff8) || nodmmas == 3) ? " *Other*" : ""));
+  }
+
+  jglb["nvme_sanitize_capabilities"] += {
+    { "value", id_ctrl.sanicap },
+    { "crypto_erase", !!(id_ctrl.sanicap & 0x00000001) },
+    { "block_erase", !!(id_ctrl.sanicap & 0x00000002) },
+    { "overwrite", !!(id_ctrl.sanicap & 0x00000004) },
+    { "no_deallocate_inhibited", !!(id_ctrl.sanicap & 0x20000000) }, // NVMe 1.4
+    { "no_deallocate_modifies_media", id_ctrl.sanicap >> 30 },
+    { "other", id_ctrl.sanicap & 0x1ffffff8 }
+  };
+
   if (show_all || id_ctrl.lpa)
     jout("Log Page Attributes (0x%02x):        %s%s%s%s%s%s%s%s%s\n", id_ctrl.lpa,
          (!id_ctrl.lpa ? " -" : ""),
