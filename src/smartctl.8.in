@@ -90,7 +90,21 @@ Long forms are also available: please use \*(Aq\-h\*(Aq to see some examples.
 .Sp
 There is NVMe support based on the NVMeSMARTLib API in OSX.
 .Sp
-Note that Darwin SCSI support is not yet implemented.
+General Darwin SCSI pass\-through is not implemented.  SMART access
+through a USB to SATA or NVMe bridge, limited to read commands and device
+self\-tests, can be used with the \fBusbraw:\fP\fIdiskN\fP device name
+(for example \fB\-d sat usbraw:disk5\fP,
+\fB\-d sntjmicron usbraw:disk5\fP or
+\fB\-d sntasmedia usbraw:disk5\fP), or with a normal
+\fB/dev/disk\fP\fIN\fP device name, which selects the bridge type
+automatically.  \fBsmartctl \-\-scan \-d usb\fP lists the detected USB
+devices.  This requires root privileges and the whole disk must be
+unmounted.  If a volume from the device is mounted, \fBsmartctl\fP refuses
+to continue and suggests \fBdiskutil unmountDisk\fP \fIdiskN\fP.
+Depending on the macOS privacy settings, the calling terminal or
+application may also need Removable Volumes or Full Disk Access permission
+(System Settings > Privacy & Security).  Raw USB access must not be used by
+\fBsmartd\fP.
 .Sp
 Use the OS X SAT SMART Driver to access SMART data on SAT capable USB and
 Firewire devices (see INSTALL file).
