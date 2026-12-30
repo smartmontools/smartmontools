@@ -68,7 +68,7 @@
 /*
 const drive_settings builtin_knowndrives[] = {
  */
-  { "VERSION: 8.0/6366 2026-11-29 13:16:31 +0000 24ff7d63e1bc",
+  { "VERSION: 8.0/6398 2026-12-30 12:25:24 +0000 aa2002a3abe9",
     "-", "-",
     "Version information",
     ""
@@ -1387,8 +1387,11 @@ const drive_settings builtin_knowndrives[] = {
     "-v 240,raw48,Write_Head"
   },
   { "Innodisk 1ME3/3ME/3SE SSDs", // tested with 2.5" SATA SSD 3ME/S140714,
-      // Mini PCIeDOM 1ME3/S15604, InnoDisk Corp. - mSATA 3SE/S130710
-    "((1\\.8|2\\.5)\"? SATA SSD|InnoDisk Corp\\. - mSATA|Mini PCIeDOM|SATA Slim) (1ME3|3[MS]E)",
+      // Mini PCIeDOM 1ME3/S15604, InnoDisk Corp. - mSATA 3SE/S130710,
+      // SATADOM-ML 3SE/S130710K
+    "((1\\.8|2\\.5)\"? SATA SSD|"
+    "InnoDisk Corp\\. - mSATA|Mini PCIeDOM|SATA Slim) (1ME3|3[MS]E)|"
+    "SATADOM-ML 3SE",
     "", "",
   //"-v 1,raw48,Raw_Read_Error_Rate "
   //"-v 2,raw48,Throughput_Performance "
@@ -2743,14 +2746,14 @@ const drive_settings builtin_knowndrives[] = {
     "SPCC Solid State Disk|" // tested with SPCC Solid State Disk/Y0106A0 (2TB)
     "SSD 120GB|" // Intenso M.2 SSD High, tested with SSD 120GB/R0529A
     "T-FORCE ((128|256|512)G|[12]T)B|" // tested with T-FORCE 512GB/T0910A0, T-FORCE 2TB/HP3C09BA
-    "Verbatim Vi550 S3|" // tested with Verbatim Vi550 S3/U1124A0 (128GB),
-       // may also exist with different controllers (tickets #1626, #1629, #1774, #1930, GH issues/185),
-    "Vi550 S3", // another variant (ticket #1899), tested with Vi550 S3/HP3418C5
+    "(Verbatim )?Vi550 S3( SSD)?", // tested with Verbatim Vi550 S3/U1124A0 (128GB),
+      // Vi550 S3 SSD/Y0312A0 (2TB), Vi550 S3/HP3418C5
+      // may also exist with different controllers (tickets #1626, #1629, #1774, #1899, #1930, GH issues/185),
     "2109XKR|"
     "HP(3418C5|3C09BA|5310B3|S2227I)|KFS03005|P0510E|P0725A|Q(0627|1107)A0|R(0529A|0817B0)|"
     "S(0222|0424|0509|0618|1211|1230)A0|S112[78]B0|T0(311|519|910)A0|"
     "U((0202|03[02]9|0401|0506|1124|1209)A|0302B)0|V0((414|609|823)A|(303|718)B)0|V1(027|102)A0|VE0R6327|"
-    "W((0201|0413|0714|0825)A|(0419|0814|1025)B)0|Y0(106A|307B|625A)0|SHY09A0",
+    "W((0201|0413|0714|0825)A|(0419|0814|1025)B)0|Y0(106A|307B|312A|625A)0|SHY09A0",
     "",
     "-v 148,raw48,Total_SLC_Erase_Ct "
     "-v 149,raw48,Max_SLC_Erase_Ct "
@@ -6054,8 +6057,9 @@ const drive_settings builtin_knowndrives[] = {
   },
   { "Western Digital Blue Mobile", // tested with WDC WD5000LPVX-08V0TT2/03.01A03,
       // WDC WD10JPVX-75JC3T0/0301A03,  WDC WD10JPVX-22JC3T0/01.01A01,
-      // WDC WD10JPCX-24UE4T0/01.01A01, WDC WD20NPVZ-00WFZT0/01.01A01
-    "WDC WD(3200LPCX|5000[BL]P[CV]X|7500BPVX|10JP[CVZ]X|(15|20)NPVZ)-.*",
+      // WDC WD10JPCX-24UE4T0/01.01A01, WDC WD20NPVZ-00WFZT0/01.01A01,
+      // WDC WD5000MPCK-21AWHT0/01.01A01 (WD Blue UltraSlim)
+    "WDC WD(3200LPCX|5000[BLM]P[CV][XK]|7500BPVX|10JP[CVZ]X|(15|20)NPVZ)-.*",
     "", "", ""
   },
   { "Western Digital Blue Mobile (SMR)", // ticket #1313, tested with
@@ -6278,6 +6282,13 @@ const drive_settings builtin_knowndrives[] = {
     "0x0240",
     "",
     "-d usbcypress"
+  },
+  // I-O Data Device, Inc.
+  { "USB: I-O Data; ",
+    "0x04bb:0x0187", // I-O Data HDD-UT6KB
+    "", // 0x0007
+    "",
+    "-d sat"
   },
   // Fujitsu
   { "USB: Fujitsu; ",
@@ -7295,7 +7306,7 @@ const drive_settings builtin_knowndrives[] = {
     "0x152d:0x[ab]581",  // 0xa581 (0x0210),
     "", // 0xb581 (0x4403): Unitek M.2 NVMe/SATA USB adapter
     "",
-    "-d sntjmicron/sat"
+    "-d sat/sntjmicron" // '-d sntjmicron/sat' may hang until 'NVMe Identify Controller' times out
   },
   { "USB: ; JMicron JMS583", // USB->PCIe (NVMe)
     "0x152d:0xa583",
