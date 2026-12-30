@@ -6282,6 +6282,13 @@ const drive_settings builtin_knowndrives[] = {
     "",
     "-d usbcypress"
   },
+  // I-O Data Device, Inc.
+  { "USB: I-O Data; ",
+    "0x04bb:0x0187", // I-O Data HDD-UT6KB
+    "", // 0x0007
+    "",
+    "-d sat"
+  },
   // Fujitsu
   { "USB: Fujitsu; ",
     "0x04c5:0x(11bc|201d|2028)", "", // 0x11bc (0x0101), 0x201d: DeLock 42475 (0x0001),
