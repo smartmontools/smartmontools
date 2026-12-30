@@ -58,6 +58,24 @@ jobs:
           pattern: smartmontools-*
           path: release
 
+      - name: Check files and add SHA256 checksum file
+        run: |
+          set -e -o pipefail
+          ls -dl --full-time release/*
+          tag='${{ inputs.release-tag }}'; tag=${tag##*/}
+          version=$(sed -n 's/^.*[^.0-9]\([1-9][0-9]*.[.0-9]*\)$/\1/p' <<<"$tag")
+          echo "::notice::tag: $tag, release: $version"
+          test -n "$version" || exit 1
+          echo "RELEASE_TAG=$tag" >> $GITHUB_ENV
+          echo "RELEASE_VERSION=$version" >> $GITHUB_ENV
+          cat $GITHUB_ENV
+          for f in $(ls release/*); do
+            [[ "$f" =~ ^release/smartmontools(-[-_0-9a-z]+)?-"$version"\.(dmg|exe|tar\.[gstxz]+|zip)$ ]] \
+            || echo "::warning::invalid filename: $f"
+          done
+          (cd release && sha256sum smartmontools-*) | tee "smartmontools-$version.sha256"
+          mv -v "smartmontools-$version.sha256" release
+
       - uses: actions/upload-artifact@v7
         with:
           name: smartmontools-all
@@ -67,26 +85,17 @@ jobs:
       - name: Create release notes from CHANGELOG.md
         run: | # Join non-empty lines because GH "Releases" use simple Markdown formatting
           set -e -o pipefail
-          sed -n '/^### /,$p' doc/CHANGELOG.md \
-          | sed -e '/^## /,$d' -e ':a;N;s/\(..*\)\n\(..*\)/\1 \2/;ta' \
+          awk '/^## / {i++}; i==1' doc/CHANGELOG.md \
+          | sed ':a;N;s/\(..*\)\n\(..*\)/\1 \2/;ta' \
           | tee relnotes.txt
 
       - name: Run ${{ case(inputs.release == 'yes', '', 'echo ') }}gh release create --draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: | # 'gh release create --verify-tag' requires a plain tag name instead of 'refs/tags/TAG'
-          ls -dl --full-time release/*
-          tag='${{ inputs.release-tag }}'; tag=${tag##*/}
-          version=$(sed -n 's/^.*[^.0-9]\([1-9][0-9]*.[.0-9]*\)$/\1/p' <<<"$tag")
-          echo "::notice::tag: $tag, release: $version"
-          test -n "$version" || exit 1
-          for f in $(ls release/*); do
-            [[ "$f" =~ ^release/smartmontools(-[-_0-9a-z]+)?-"$version"\.(dmg|exe|tar\.[gstxz]+|zip)$ ]] \
-            || echo "::warning::invalid filename: $f"
-          done
           ${{ case(inputs.release == 'yes', '', 'echo ') }}gh release create \
-            "$tag" \
+            "$RELEASE_TAG" \
             release/* \
             --draft --verify-tag \
-            --title "Release $version" \
+            --title "Release $RELEASE_VERSION" \
             --notes-file relnotes.txt
