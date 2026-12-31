@@ -6856,11 +6856,11 @@ const drive_settings builtin_knowndrives[] = {
     "",
     "-d sat"
   },
-  { "USB: ; Realtek RTL9210", // USB->PCIe (NVMe)
+  { "USB: ; Realtek RTL9210", // USB->PCIe (NVMe) or SATA (RTL9210B)
     "0x(0bda|0dd8):0x9210", // 0x0bda: Realtek, 0x0dd8: Netac WH51
-    "", // 0x2100
+    "", // 0x2001, 0x2100
     "",
-    "-d sntrealtek"
+    "-d sntrealtek/sat"
   },
   { "USB: ; Realtek RTL9211", // USB->PCIe (NVMe) or SATA
     "0x(0bda|2eb9):0x9211", // 0x0bda: guessed, 0x2eb9: Sabrent EC-WPTF
