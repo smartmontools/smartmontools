@@ -2408,7 +2408,8 @@ const drive_settings builtin_knowndrives[] = {
       // SanDisk SDSSDXPS480G/X21200RL
     "SanDisk SSD G5 BICS4|" // WD Blue SSD WDS100T2B0A (#1378), tested with SanDisk SSD G5 BICS4/415000WD
     "SanDisk SSD PLUS (120|240|480|[12]000) ?GB|" // Plus (88SS1074), tested with SanDisk SSD PLUS 120 GB/UE3000RL,
-      // SanDisk SSD PLUS 120 GB/UE4500RL, SanDisk SSD PLUS 1000GB/UH4400RL
+      // SanDisk SSD PLUS 120 GB/UE4500RL, SanDisk SSD PLUS 240GB/UF2204RL,
+      // SanDisk SSD PLUS 1000GB/UH4400RL,
       // SanDisk SSD PLUS 2000GB/UP4504RL
     "SD Ultra 3D [124]TB|" // tested with SD Ultra 3D 4TB/530500WD
     "SSD SATAIII 16GB", // SSD SATAIII 16GB/i221100 (see #923)
@@ -2421,7 +2422,7 @@ const drive_settings builtin_knowndrives[] = {
     "-v 167,raw48,Min_Bad_Block/Die "
     "-v 168,raw48,Maximum_Erase_Cycle "
     "-v 169,raw48,Total_Bad_Block "
-    "-v 170,raw48,Unknown_Marvell_Attr " // SDSSDH3 4T00
+    "-v 170,raw48,Grown_Bad_Blocks "
     "-v 171,raw48,Program_Fail_Count "
     "-v 172,raw48,Erase_Fail_Count "
     "-v 173,raw48,Avg_Write/Erase_Count "
