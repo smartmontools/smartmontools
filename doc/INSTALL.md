@@ -162,7 +162,7 @@ The drivedb.h file can be viewed or downloaded here:
 [7.0-7.1](https://github.com/smartmontools/smartmontools/tree/drivedb/7.0/smartmontools),
 [7.2](https://github.com/smartmontools/smartmontools/tree/drivedb/7.2/smartmontools),
 [7.3-7.4](https://github.com/smartmontools/smartmontools/tree/drivedb/7.3/smartmontools),
-[7.5](https://github.com/smartmontools/smartmontools/tree/drivedb/7.0/smartmontools),
+[7.5](https://github.com/smartmontools/smartmontools/tree/drivedb/7.5/smartmontools),
 [8.0](https://github.com/smartmontools/smartmontools/tree/drivedb/8.0/drivedb),
 [main](https://github.com/smartmontools/smartmontools/tree/main/drivedb).
 The older branches for smartmontools 5.39 to 6.6 are no longer maintained.
@@ -265,6 +265,20 @@ make dist
 ```sh
 make bin-dist
 ```
+
+### Install everything below `/opt` instead of `/usr/local`
+
+```sh
+./configure --prefix=/opt
+```
+
+### Install below `/usr` with configuration in `/etc`
+
+```sh
+./configure --prefix=/usr --sysconfdir=/etc
+```
+
+Note: this may conflict with offical `smartmontools` packages.
 
 ### Exclude development files from installation
 
@@ -372,7 +386,7 @@ make install-darwin # creates 'src/smartmontools-VERSION.dmg'
 Clean up later:
 
 ```sh
-make install-darwin-cleanup
+make install-darwin-cleanup clean
 ```
 
 ### Windows: build a NSIS installer containing 32-bit and 64-bit smartmontools
@@ -390,12 +404,14 @@ cd build32
 make
 make distdir-win32
 make builddir_win64=../../build64/src installer-win32
+cd .. # created: 'build32/src/smartmontools-VERSION.win32-setup.exe'
 ```
 
 Clean up later:
 
 ```sh
-make cleandist-win32
+make -C build32 cleandist-win32 clean
+make -C build64 cleandist-win32 clean
 ```
 
 Tested on Linux and Cygwin.
