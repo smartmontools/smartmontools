@@ -37,7 +37,7 @@ See also `configure --with-jsonstate` below.
 - ATA: the debug output (`-r ataioctl`) has been enhanced to all commands.
 
 - ATA: the heuristics which decodes the raw value of the SMART temperature attribute has been
-enhanced for some seagate drives.
+enhanced for some Seagate drives.
 
 - NVMe: `smartctl -q noserial` now also invalidates the unique id in the `SUBNQN` field
 of the _Identify Controller_ data structure.
@@ -165,6 +165,9 @@ The decision could be overridden (only) for `smartctl` with the option `-l error
 
 - ATA: the format of the debug output (`-r ataioctl`) has changed.
 
+- NVMe: the format of the debug output (`-r nvmeioctl`) has slightly changed to be consistent
+with the new format for ATA.
+
 - `smartctl -q noserial`: ATA and NVMe WWN fields are now invalidated with `0xff` instead of
 `0x00`.
 
@@ -247,9 +250,15 @@ requested.
 data of the last parameter, and possible out-of-bounds writes via unknown
 parameter codes or oversized parameter lengths.
 
+- `smartctl -l farm`: SCSI: fixed the output of temperatures.
+
 - `smartctl -l farm`: SCSI: no longer suggests to use `-a` or `-x`.
 
+- `smartd`: fixed bogus messages about system clock adjusted to the past.
+
 - `smartd`: fixed the syntax of NVMe self-test related log messages.
+
+- `smartd -A ...`: ATA: the `temperature` field has been re-added to the ATA attribute log.
 
 - Windows: `update-smart-drivedb.ps1`: fixed failure of the rename command if the output path
 is not a plain filename.
