@@ -71,9 +71,8 @@ void nvme_print_debug_info(const nvme_cmd_in & in, nvme_cmd_out & out,
   if (err.no) {
     lib_printf(" [NVMe call failed: ");
     if (out.status_valid)
-      lib_printf("NVMe Status=0x%04x", out.status);
-    else
-      lib_printf("%s", err.msg.c_str());
+      lib_printf("status=0x%04x, ", out.status);
+    lib_printf("errno=%d, msg='%s'", err.no, err.msg.c_str());
   }
   else {
     lib_printf(" [NVMe call succeeded: result=0x%08x", out.result);

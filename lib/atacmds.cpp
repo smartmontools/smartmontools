@@ -405,7 +405,7 @@ void ata_print_debug_info(const ata_cmd_in & in, const ata_cmd_out & out,
     lib_printf(" [Duration: %.6fs]\n", duration_usec / 1000000.0);
 
   if (err.no) {
-    lib_printf(" [ATA call failed: %s (errno=%d)", err.msg.c_str(), err.no);
+    lib_printf(" [ATA call failed: errno=%d, msg='%s'", err.no, err.msg.c_str());
     if (out.out_regs.is_set())
       print_regs("\n  Output: ", out.out_regs, in.in_regs.is_48bit_cmd());
   }
