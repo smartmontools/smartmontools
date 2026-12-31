@@ -14,7 +14,7 @@ LT_INIT([disable_shared])
 
 # no/yes if this is a pre-release/release
 # (used by 'getversion.sh' to set 'SMARTMONTOOLS_PKG_IS_RELEASE=0/1')
-is_release=no
+is_release=yes
 
 # libtool option to set library version information
 # '-version-info CUR:REV:AGE' or '-revision VERSION'
