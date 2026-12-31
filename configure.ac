@@ -3,7 +3,7 @@
 #
 dnl Process this file with autoconf to produce a configure script.
 AC_PREREQ([2.64])
-AC_INIT([smartmontools],[8.0],[smartmontools-support@listi.jpberlin.de],[],[https://www.smartmontools.org/])
+AC_INIT([smartmontools],[8.1],[smartmontools-support@listi.jpberlin.de],[],[https://www.smartmontools.org/])
 
 AC_CONFIG_AUX_DIR([.])
 AC_CONFIG_MACRO_DIR([m4])
@@ -14,7 +14,7 @@ LT_INIT([disable_shared])
 
 # no/yes if this is a pre-release/release
 # (used by 'getversion.sh' to set 'SMARTMONTOOLS_PKG_IS_RELEASE=0/1')
-is_release=yes
+is_release=no
 
 # libtool option to set library version information
 # '-version-info CUR:REV:AGE' or '-revision VERSION'

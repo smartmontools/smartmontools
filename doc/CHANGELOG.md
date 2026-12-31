@@ -1,5 +1,10 @@
 # smartmontools Changelog
 
+## smartmontools 8.1 (not yet released)
+
+**Full Changelog**:
+[8.0...pre-8.1](https://github.com/smartmontools/smartmontools/compare/v8.0...HEAD)
+
 ## smartmontools 8.0 (2026-12-31)
 
 **Full Changelog**:
