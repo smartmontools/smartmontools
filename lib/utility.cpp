@@ -5,7 +5,7 @@
  *
  * Copyright (C) 2000 Michael Cornwell <cornwell@acm.org>
  * Copyright (C) 2002-12 Bruce Allen
- * Copyright (C) 2008-26 Christian Franke
+ * Copyright (C) 2008-27 Christian Franke
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -154,7 +154,7 @@ std::string format_version_info(const char * prog_name, const char * os_version,
   if (lines <= 1)
     return info;
 
-  info += "Copyright (C) 2002-26, Bruce Allen, Christian Franke, www.smartmontools.org\n";
+  info += "Copyright (C) 2002-27, Bruce Allen, Christian Franke, www.smartmontools.org\n";
   if (lines == 2)
     return info;
 
