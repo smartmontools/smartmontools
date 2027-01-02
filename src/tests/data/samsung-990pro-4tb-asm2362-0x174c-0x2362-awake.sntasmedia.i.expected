@@ -1,0 +1,18 @@
+
+=== START OF INFORMATION SECTION ===
+Model Number:                       Samsung SSD 990 PRO 4TB
+Serial Number:                      S7DPNU0Y734621D
+Firmware Version:                   8B2QJXD7
+PCI Vendor/Subsystem ID:            0x144d
+IEEE OUI Identifier:                0x002538
+Total NVM Capacity:                 4.000.787.030.016 [4,00 TB]
+Unallocated NVM Capacity:           0
+Controller ID:                      1
+NVMe Version:                       2.0
+Number of Namespaces:               1
+Namespace 1 Size/Capacity:          4.000.787.030.016 [4,00 TB]
+Namespace 1 Utilization:            4.000.642.027.520 [4,00 TB]
+Namespace 1 Formatted LBA Size:     512
+Namespace 1 IEEE EUI-64:            002538 4751a44e79
+Local Time is:                      Mon Nov 30 11:04:27 2026 MZ
+
